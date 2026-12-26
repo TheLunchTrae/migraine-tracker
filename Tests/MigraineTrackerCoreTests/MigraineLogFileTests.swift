@@ -24,8 +24,9 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
         start: .now, timeZone: .gmt,
         doses: [
           Dose(
-            medicationID: medication, time: .now,
-            amount: DoseAmount(strength: 37.5, unit: .milligrams, count: 2))
+            medicationID: medication, time: .now, helped: true,
+            amount: DoseAmount(strength: 37.5, unit: .milligrams, count: 2),
+            painBefore: 8, painAfter: 0, minutesToRelief: 90)
         ]))
     log.logTreatment(medication, on: CalendarDay(year: 2026, month: 12, day: 10))
     try file.write(log)
@@ -53,7 +54,11 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     let migraine = try #require(log.migraines.first)
     #expect(migraine.end == migraine.start.addingTimeInterval(7200))
     #expect(migraine.painLevel == nil)
-    #expect(migraine.doses.map(\.helped) == [true])
+    let dose = try #require(migraine.doses.first)
+    #expect(dose.helped == true)
+    #expect(dose.painBefore == nil)
+    #expect(dose.painAfter == nil)
+    #expect(dose.minutesToRelief == nil)
     #expect(migraine.timeZone.identifier == "America/New_York")
     #expect(log.items(migraine.causeIDs, in: .cause).map(\.name) == ["Poor Sleep", "Red Wine"])
     #expect(log.treatmentDays == [CalendarDay(year: 2026, month: 12, day: 1)])
