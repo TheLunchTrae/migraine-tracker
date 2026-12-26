@@ -4,6 +4,8 @@ import SwiftUI
 struct TotalsView: View {
   let now: Date
   let timeZone: TimeZone
+  let addMigraine: () -> Void
+  let addTreatment: () -> Void
 
   @Environment(MigraineStore.self) private var store
   @State private var choice = PeriodChoice.pastMonth
@@ -32,14 +34,23 @@ struct TotalsView: View {
       if let log = store.log, !log.migraines.isEmpty || !log.treatments.isEmpty {
         list(log.totals(for: period, now: now, timeZone: timeZone))
       } else {
-        ContentUnavailableView(
-          "Nothing to Add Up Yet", systemImage: "chart.bar.xaxis",
-          description: Text(
-            "Your totals and trends appear here once you add a migraine or treatment.")
-        )
+        ContentUnavailableView {
+          Label("Nothing to Add Up Yet", systemImage: "chart.bar.xaxis")
+        } description: {
+          Text("Your totals and trends appear here once you add a migraine or treatment.")
+        } actions: {
+          Menu("Log", systemImage: "plus") {
+            Button("Migraine", systemImage: "brain.head.profile", action: addMigraine)
+            Button("Treatment", systemImage: "pills.fill", action: addTreatment)
+          }
+          .accessibilityHint("Choose a migraine or a treatment.")
+          .menuOrder(.fixed)
+          .buttonStyle(.borderedProminent)
+          .controlSize(.large)
+        }
       }
     }
-    .navigationTitle("Totals")
+    .navigationTitle("Stats")
   }
 
   private func list(_ totals: Totals) -> some View {
