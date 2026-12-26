@@ -135,13 +135,14 @@ extension MigraineLog {
       return .migraine(savedMigraine(migraine))
 
     case .endMigraine(let time):
-      if let ended = migraines.last(where: { $0.end == time.wholeMinute }) {
+      if let ended = migraines.last(where: { $0.endedByEntryID == entry.id }) {
         return .endedMigraine(ended)
       }
       guard var migraine = ongoingMigraine(at: time) else {
         throw SpokenEntry.Problem(entry: entry, reason: .noMigraineToEnd)
       }
       migraine.end = time
+      migraine.endedByEntryID = entry.id
       save(migraine)
       return .endedMigraine(savedMigraine(migraine))
 
@@ -190,6 +191,14 @@ extension MigraineLog {
         return !next.isLetter && !next.isNumber
       }
     }.map(\.item)
+  }
+
+  /// The items with a name or brand name that starts with this text.
+  public func items(startingWith text: String, in kind: ItemKind) -> [Item] {
+    let text = Self.comparable(Self.trimmed(text))
+    return offeredItems(kind).filter { item in
+      ([item.name] + item.brandNames).contains { Self.comparable($0).hasPrefix(text) }
+    }
   }
 
   /// Every item that can be chosen: the person's own, then the built-in ones.

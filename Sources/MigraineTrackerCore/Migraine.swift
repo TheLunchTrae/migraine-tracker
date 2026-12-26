@@ -5,6 +5,8 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
   public var start: Date
   /// Nil while the migraine is still going.
   public var end: Date?
+  /// The spoken entry that ended it, so that adding the entry again doesn't end another one.
+  var endedByEntryID: UUID?
   /// Where the migraine was logged. Its days and times stay the same after traveling.
   public let timeZoneIdentifier: String
   /// From `painLevels`. Nil when it wasn't rated, which isn't the same as no pain.

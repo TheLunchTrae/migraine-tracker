@@ -44,7 +44,12 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     if let saved = migraines.first(where: { $0.id == migraine.id }) {
       let editedIDs = Set((original.doses + migraine.doses).map(\.id))
       merged.doses += saved.doses.filter { !editedIDs.contains($0.id) }
-      if migraine.end == original.end { merged.end = saved.end }
+      if migraine.end == original.end {
+        merged.end = saved.end
+        merged.endedByEntryID = saved.endedByEntryID
+        // The start may have been moved past the end that Siri logged.
+        if !merged.hasValidTimes { merged.end = migraine.end }
+      }
       if migraine.painLevel == original.painLevel { merged.painLevel = saved.painLevel }
     }
     save(merged)
