@@ -12,6 +12,8 @@ struct MainView: View {
   @State private var isChoosingWhatToAdd = false
   @State private var form: LogForm?
   @State private var isShowingSettings = false
+  @State private var problem: SpokenEntry.Problem?
+  @State private var saveFailed = false
   @ScaledMetric private var addChoiceIconWidth = 28.0
 
   private enum MainTab {
@@ -30,7 +32,7 @@ struct MainView: View {
         ProgressView()
       }
     }
-    .sheet(item: $form) { form in
+    .sheet(item: $form, onDismiss: askAboutNextProblem) { form in
       switch form {
       case .migraine(let migraine, let isNew): MigraineForm(migraine: migraine, isNew: isNew)
       case .newTreatment(let day): TreatmentPicker(day: day)
@@ -40,6 +42,11 @@ struct MainView: View {
     .onChange(of: scenePhase, initial: true) {
       if scenePhase == .active { refresh() }
     }
+    .onChange(of: store.problems, initial: true, askAboutNextProblem)
+    .onChange(of: isChoosingWhatToAdd, askAboutNextProblem)
+    .onChange(of: saveFailed, askAboutNextProblem)
+    .siriProblemAlert($problem, saveFailed: $saveFailed)
+    .saveFailureAlert(isPresented: $saveFailed)
     .onReceive(clockChanges) { _ in updateToday() }
   }
 
@@ -138,6 +145,13 @@ struct MainView: View {
   private func refresh() {
     updateToday()
     store.read()
+    askAboutNextProblem()
+  }
+
+  /// Waits while something else is showing, because an alert can't appear over it from here.
+  private func askAboutNextProblem() {
+    guard form == nil, !isChoosingWhatToAdd, !saveFailed, problem == nil else { return }
+    problem = store.problems.first
   }
 
   private var today: CalendarDay { CalendarDay(now, in: timeZone) }

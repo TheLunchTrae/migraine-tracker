@@ -53,7 +53,7 @@ struct MigraineForm: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save", systemImage: "checkmark", role: .confirm) {
-            saveAndDismiss { $0.save(migraine) }
+            saveAndDismiss { $0.save(migraine, editedFrom: original) }
           }
           .disabled(!migraine.hasValidTimes)
         }

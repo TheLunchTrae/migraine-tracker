@@ -6,14 +6,26 @@ This is a placeholder policy for an app that's still in development. It will be 
 the app is released.
 
 The migraines and treatments you log, the causes and medications you add, and the medications you
-choose to show are stored on your iPhone and included in its backups. The app doesn't send them, or
-anything else, to its developer or anyone else. It has no account, advertising, analytics or
-tracking. Deleting the app deletes them from your iPhone.
+choose to show are stored on your iPhone and included in its backups. Apart from the names it gives
+to Siri, described below, the app doesn't send them, or anything else, to its developer or anyone
+else. It has no account, advertising, analytics or tracking. Deleting the app deletes them from your
+iPhone.
 
 If you add the app's widgets, they show some of this on your Home Screen or Lock Screen, such as how many
 migraines you had, their most common causes and the medications you took. If your iPhone has a passcode,
 the widgets hide it while the iPhone is locked and show it once you unlock it. Anyone who can see your
 screen then can see it too. The widgets don't send it anywhere.
+
+## Siri
+
+Apple handles what you say to Siri, under
+[its own privacy information for Siri](https://www.apple.com/legal/privacy/data/en/ask-siri-dictation/).
+So that Siri can recognize the causes and medications you name, the app gives their names to Siri,
+including the ones you added.
+
+What you ask Siri to log is stored on your iPhone with the rest of your log. While your iPhone is
+locked, the app can't open the log, so it keeps the entry encrypted on your iPhone and adds it to the
+log once the iPhone is unlocked and the app opens.
 
 ## This Website
 

@@ -73,7 +73,7 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
 }
 
 extension Date {
-  fileprivate var wholeMinute: Date {
+  var wholeMinute: Date {
     Date(timeIntervalSince1970: (timeIntervalSince1970 / 60).rounded(.down) * 60)
   }
 }

@@ -39,6 +39,19 @@ struct ScreenTests {
     #expect(tabs.presentedViewController != nil)
   }
 
+  @Test func theAppAsksAboutANameSiriDidNotKnow() async throws {
+    let file = MigraineLogFile(
+      url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json"))
+    let kind = SpokenEntry.Kind.medication(SpokenItem(name: "Ginger"), time: .now)
+    try WaitingEntries(beside: file).write(
+      SpokenEntry(loggedAt: .now, timeZone: .current, kind: kind))
+    let store = MigraineStore(file: file)
+    store.read()
+    let window = try await show(MainView().environment(store))
+    let alert = window.rootViewController?.presentedViewController as? UIAlertController
+    #expect(alert?.actions.map(\.title) == ["Add", "Don’t Add"])
+  }
+
   @Test func theCalendarFollowsTheTimeZoneBackADay() async throws {
     func calendar(day: Int, in timeZone: String) throws -> MonthCalendar {
       let today = CalendarDay(year: 2026, month: 12, day: day)

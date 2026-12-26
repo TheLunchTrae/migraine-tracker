@@ -60,9 +60,9 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     }
   }
 
-  /// U.S. brands, for search only, including some no longer sold. Each has exactly this medication's
+  /// U.S. brands, for search and Siri only, including some no longer sold. Each has exactly this medication's
   /// ingredients, so brands that add another are left out, and Excedrin, which is sold in several
-  /// formulas, is listed by product. Botox is part of its medication's name.
+  /// formulas, is listed by product.
   var brandNames: [String] {
     switch self {
     case .acetaminophen: ["Tylenol", "Panadol"]
@@ -89,7 +89,7 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     case .nadolol: ["Corgard"]
     case .naproxen: ["Aleve", "Anaprox", "Anaprox DS", "Naprelan", "Naprosyn", "EC-Naprosyn"]
     case .naratriptan: ["Amerge"]
-    case .onabotulinumtoxinA: []
+    case .onabotulinumtoxinA: ["Botox"]
     case .propranolol: ["Inderal", "Inderal LA", "Inderal XL", "InnoPran XL"]
     case .rimegepant: ["Nurtec ODT"]
     case .rizatriptan: ["Maxalt", "Maxalt-MLT", "RizaFilm"]

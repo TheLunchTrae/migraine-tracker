@@ -2,7 +2,7 @@ import Foundation
 
 public struct MigraineLog: Codable, Equatable, Sendable {
   public private(set) var migraines: [Migraine] = []
-  public private(set) var treatments: [Treatment] = []
+  public internal(set) var treatments: [Treatment] = []
   private var customCauses: [CustomItem] = []
   private var medications: [CustomItem] = []
   /// Optional so that logs saved without it still open.
@@ -38,6 +38,18 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     forgetUnusedHiddenItems()
   }
 
+  /// Saves an edited migraine, keeping what Siri logged for it while it was being edited.
+  public mutating func save(_ migraine: Migraine, editedFrom original: Migraine) {
+    var merged = migraine
+    if let saved = migraines.first(where: { $0.id == migraine.id }) {
+      let editedIDs = Set((original.doses + migraine.doses).map(\.id))
+      merged.doses += saved.doses.filter { !editedIDs.contains($0.id) }
+      if migraine.end == original.end { merged.end = saved.end }
+      if migraine.painLevel == original.painLevel { merged.painLevel = saved.painLevel }
+    }
+    save(merged)
+  }
+
   public mutating func deleteMigraine(_ id: Migraine.ID) {
     migraines.removeAll { $0.id == id }
     forgetUnusedHiddenItems()
@@ -52,20 +64,29 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   }
 
   /// The amount from the last time the medication was taken with one, by when it was taken rather
-  /// than when it was logged. A `draft` stands in for its saved migraine.
-  public func lastAmount(of medicationID: ItemID, draft: Migraine? = nil) -> DoseAmount? {
+  /// than when it was logged. A `draft` stands in for its saved migraine. With a `moment`, only what
+  /// was taken before it counts, including any treatment on its day, since treatments have no time.
+  public func lastAmount(
+    of medicationID: ItemID, draft: Migraine? = nil,
+    before moment: (time: Date, timeZone: TimeZone)? = nil
+  ) -> DoseAmount? {
     var lastDose: (time: Date, day: CalendarDay, amount: DoseAmount)?
     for migraine in migraines.filter({ $0.id != draft?.id }) + [draft].compactMap(\.self) {
       for dose in migraine.doses where dose.medicationID == medicationID {
         // Doses added to a finished migraine all start at the same time, so the last one wins.
-        guard let amount = dose.amount, dose.time >= lastDose?.time ?? .distantPast else {
-          continue
-        }
+        guard let amount = dose.amount, dose.time >= lastDose?.time ?? .distantPast,
+          dose.time < moment?.time ?? .distantFuture
+        else { continue }
         lastDose = (dose.time, CalendarDay(dose.time, in: migraine.timeZone), amount)
       }
     }
-    let lastTreatment = treatments.filter { $0.medicationID == medicationID && $0.amount != nil }
-      .max { $0.day < $1.day }
+    let lastDay = moment.map { CalendarDay($0.time, in: $0.timeZone) }
+    let earlierTreatments = treatments.filter {
+      $0.medicationID == medicationID && $0.amount != nil && $0.day <= lastDay ?? $0.day
+    }
+    let lastTreatment = earlierTreatments.last {
+      $0.day == earlierTreatments.map(\.day).max()
+    }
     guard let lastDose else { return lastTreatment?.amount }
     // A treatment has no time, so a dose on the same day counts as the later one.
     guard let lastTreatment, lastTreatment.day > lastDose.day else { return lastDose.amount }

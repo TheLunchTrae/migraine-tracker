@@ -63,4 +63,18 @@ struct MigraineStoreTests {
     }
     #expect(savedCounts == [1])
   }
+
+  @Test func siriNamesUpdateOnlyWhenTheItemsToSuggestChange() throws {
+    var updates = 0
+    let store = MigraineStore(file: file, updateSiriNames: { updates += 1 })
+    store.read()
+    #expect(updates == 1)
+    try store.change { $0.save(Migraine(start: .now, timeZone: .current)) }
+    store.read()
+    #expect(updates == 1)
+    _ = try store.change { $0.addItem(named: "Ginger", to: .medication) }
+    #expect(updates == 2)
+    try store.change { $0.listsOnlyChosenMedications = true }
+    #expect(updates == 3)
+  }
 }

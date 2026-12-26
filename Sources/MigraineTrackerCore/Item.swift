@@ -4,7 +4,7 @@ import Foundation
 public struct Item: Identifiable, Hashable, Sendable {
   public let id: ItemID
   public let name: String
-  let brandNames: [String]
+  public let brandNames: [String]
 
   init(id: ItemID, name: String, brandNames: [String] = []) {
     self.id = id

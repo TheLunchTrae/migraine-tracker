@@ -20,10 +20,11 @@ public struct Dose: Identifiable, Codable, Equatable, Sendable {
   public static let reliefTimes = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440]
 
   public init(
-    medicationID: ItemID, time: Date, helped: Bool? = nil, amount: DoseAmount? = nil,
+    id: UUID = UUID(), medicationID: ItemID, time: Date, helped: Bool? = nil,
+    amount: DoseAmount? = nil,
     painBefore: Int? = nil, painAfter: Int? = nil, minutesToRelief: Int? = nil
   ) {
-    id = UUID()
+    self.id = id
     self.medicationID = medicationID
     self.time = time
     self.helped = helped
