@@ -12,6 +12,7 @@ struct MigraineTrackerApp: App {
   init() {
     let store = Self.store
     AppDependencyManager.shared.add(dependency: store)
+    SiriShortcuts.updateAppShortcutParameters()
   }
 
   var body: some Scene {
