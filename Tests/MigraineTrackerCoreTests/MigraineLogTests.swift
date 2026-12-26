@@ -188,7 +188,9 @@ func timeToReliefIsSavedOnlyForADoseThatHelped(helped: Bool?) {
   #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == nil)
 
   var latest = migraine()
-  latest.doses = [dose(37.5, hoursLater: 1), dose(nil, hoursLater: 2)]
+  latest.doses = [
+    dose(37.5, hoursLater: 1), dose(50, hoursLater: 0.5), dose(nil, hoursLater: 2),
+  ]
   log.save(latest)
   var loggedLaterButTakenEarlier = migraine()
   loggedLaterButTakenEarlier.doses = [dose(100, hoursLater: -48)]
@@ -201,13 +203,38 @@ func timeToReliefIsSavedOnlyForADoseThatHelped(helped: Bool?) {
   #expect(log.treatments.last?.amount == amount(37.5))
   log.setAmount(amount(25), ofTreatment: log.treatments[0].id)
   #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == amount(25))
-  #expect(log.migraines[0].doses.map(\.amount) == [amount(37.5), nil])
+  #expect(log.migraines[0].doses.map(\.amount) == [amount(37.5), amount(50), nil])
+  #expect(log.newDose(of: CommonMedication.rizatriptan.id, in: draft, now: start).amount == nil)
   log.deleteTreatment(log.treatments[0].id)
 
   draft.doses = [dose(50, hoursLater: 3), dose(75, hoursLater: 3)]
   #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == amount(75))
   latest.doses = []
   #expect(log.newDose(of: sumatriptan, in: latest, now: start).amount == amount(100))
+}
+
+@Test func theLastAmountFollowsTheOrderTakenAcrossTimeZones() throws {
+  let medication = CommonMedication.sumatriptan.id
+  let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+  let losAngeles = try #require(TimeZone(identifier: "America/Los_Angeles"))
+  let taken = CalendarDay(year: 2026, month: 12, day: 10).start(in: tokyo)
+  func amount(_ strength: Double) -> DoseAmount {
+    DoseAmount(strength: strength, unit: .milligrams)
+  }
+  func migraine(_ strength: Double, at time: Date, in timeZone: TimeZone) -> Migraine {
+    Migraine(
+      start: time, timeZone: timeZone,
+      doses: [Dose(medicationID: medication, time: time, amount: amount(strength))])
+  }
+  var log = MigraineLog()
+  log.save(migraine(50, at: taken, in: tokyo))
+  log.logTreatment(medication, on: CalendarDay(year: 2026, month: 12, day: 10))
+  log.setAmount(amount(25), ofTreatment: log.treatments[0].id)
+  #expect(log.lastAmount(of: medication) == amount(50))
+
+  log.deleteTreatment(log.treatments[0].id)
+  log.save(migraine(100, at: taken.addingTimeInterval(3600 * 5), in: losAngeles))
+  #expect(log.lastAmount(of: medication) == amount(100))
 }
 
 @Test func aRemovedMedicationKeepsItsNameUntilItsTreatmentsAreDeleted() throws {
