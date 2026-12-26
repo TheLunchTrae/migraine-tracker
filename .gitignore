@@ -1,0 +1,15 @@
+## User settings
+xcuserdata/
+
+## App packaging
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+.build/
+
+# Python
+__pycache__/
+
+## Website build output
+website/site/
