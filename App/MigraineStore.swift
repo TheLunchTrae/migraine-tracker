@@ -87,10 +87,7 @@ final class MigraineStore {
     do {
       added = try changed.add(entry)
     } catch {
-      // A waiting migraine may be the one to end.
-      if error.reason == .noMigraineToEnd, waitingEntries?.isEmpty != false {
-        return .noMigraineToEnd
-      }
+      if error.reason == .noMigraineToEnd { return .noMigraineToEnd }
       let outcome = try wait(entry)
       read()
       return outcome

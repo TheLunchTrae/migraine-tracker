@@ -107,8 +107,14 @@ struct SiriEntryTests {
   }
 
   @Test func nothingIsKeptWhenNoMigraineCanEnd() throws {
-    #expect(try store().add(entry(.endMigraine(at: start))) == .noMigraineToEnd)
+    let store = self.store()
+    #expect(try store.add(entry(.endMigraine(at: start))) == .noMigraineToEnd)
     #expect(waiting.isEmpty)
+
+    let taken = entry(.medication(ginger, time: start))
+    #expect(try store.add(taken) == .waiting)
+    #expect(try store.add(entry(.endMigraine(at: start))) == .noMigraineToEnd)
+    #expect(waiting.read() == [taken])
   }
 
   @Test(arguments: [false, true])
