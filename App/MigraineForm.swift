@@ -105,7 +105,8 @@ struct MigraineForm: View {
       .onDelete { migraine.doses.remove(atOffsets: $0) }
       NavigationLink("Add Medication") {
         MedicationPicker(inUse: Set(migraine.doses.map(\.medicationID))) {
-          migraine.doses.append(migraine.newDose(of: $0, now: .now))
+          guard let log = store.log else { return }
+          migraine.doses.append(log.newDose(of: $0, in: migraine, now: .now))
         }
       }
     }

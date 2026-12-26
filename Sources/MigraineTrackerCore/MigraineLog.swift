@@ -45,12 +45,41 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     treatments.filter { $0.day == day }
   }
 
-  /// Does nothing when the medication is already logged for the day.
+  /// The amount from the last time the medication was taken with one, by when it was taken rather
+  /// than when it was logged. A `draft` stands in for its saved migraine.
+  public func lastAmount(of medicationID: ItemID, draft: Migraine? = nil) -> DoseAmount? {
+    typealias Taken = (day: CalendarDay, time: Date, amount: DoseAmount)
+    let doses = (migraines.filter { $0.id != draft?.id } + [draft].compactMap(\.self))
+      .flatMap { migraine in
+        migraine.doses.filter { $0.medicationID == medicationID }.compactMap { dose -> Taken? in
+          dose.amount.map { (CalendarDay(dose.time, in: migraine.timeZone), dose.time, $0) }
+        }
+      }
+    let treatments = treatments.filter { $0.medicationID == medicationID }
+      .compactMap { treatment -> Taken? in
+        treatment.amount.map { (treatment.day, .distantPast, $0) }
+      }
+    // Doses added to a finished migraine all start at the same time, so the one added last wins.
+    return (treatments + doses).reversed()
+      .max { ($0.day, $0.time) < ($1.day, $1.time) }?.amount
+  }
+
+  /// A dose to add to a migraine that is still being edited, with the last amount taken.
+  public func newDose(of medicationID: ItemID, in draft: Migraine, now: Date) -> Dose {
+    var dose = draft.newDose(of: medicationID, now: now)
+    dose.amount = lastAmount(of: medicationID, draft: draft)
+    return dose
+  }
+
+  /// Starts with the last amount taken. Does nothing when the medication is already logged for the
+  /// day.
   public mutating func logTreatment(_ medicationID: ItemID, on day: CalendarDay) {
     guard item(medicationID, in: .medication) != nil,
       !treatments(on: day).contains(where: { $0.medicationID == medicationID })
     else { return }
-    treatments.append(Treatment(medicationID: medicationID, day: day))
+    var treatment = Treatment(medicationID: medicationID, day: day)
+    treatment.amount = lastAmount(of: medicationID)
+    treatments.append(treatment)
   }
 
   public mutating func setAmount(_ amount: DoseAmount?, ofTreatment id: Treatment.ID) {

@@ -173,6 +173,43 @@ func timeToReliefIsSavedOnlyForADoseThatHelped(helped: Bool?) {
   #expect(amount.total == 675)
 }
 
+@Test func aMedicationStartsAtTheAmountLastTaken() {
+  func amount(_ strength: Double) -> DoseAmount {
+    DoseAmount(strength: strength, unit: .milligrams, count: 2)
+  }
+  func dose(_ strength: Double?, hoursLater: Double) -> Dose {
+    Dose(
+      medicationID: CommonMedication.sumatriptan.id,
+      time: start.addingTimeInterval(3600 * hoursLater), amount: strength.map(amount))
+  }
+  let sumatriptan = CommonMedication.sumatriptan.id
+  var log = MigraineLog()
+  var draft = migraine()
+  #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == nil)
+
+  var latest = migraine()
+  latest.doses = [dose(37.5, hoursLater: 1), dose(nil, hoursLater: 2)]
+  log.save(latest)
+  var loggedLaterButTakenEarlier = migraine()
+  loggedLaterButTakenEarlier.doses = [dose(100, hoursLater: -48)]
+  log.save(loggedLaterButTakenEarlier)
+  #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == amount(37.5))
+  #expect(log.newDose(of: CommonMedication.rizatriptan.id, in: draft, now: start).amount == nil)
+
+  let nextWeek = CalendarDay(start.addingTimeInterval(86400 * 7), in: draft.timeZone)
+  log.logTreatment(sumatriptan, on: nextWeek)
+  #expect(log.treatments.last?.amount == amount(37.5))
+  log.setAmount(amount(25), ofTreatment: log.treatments[0].id)
+  #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == amount(25))
+  #expect(log.migraines[0].doses.map(\.amount) == [amount(37.5), nil])
+  log.deleteTreatment(log.treatments[0].id)
+
+  draft.doses = [dose(50, hoursLater: 3), dose(75, hoursLater: 3)]
+  #expect(log.newDose(of: sumatriptan, in: draft, now: start).amount == amount(75))
+  latest.doses = []
+  #expect(log.newDose(of: sumatriptan, in: latest, now: start).amount == amount(100))
+}
+
 @Test func aRemovedMedicationKeepsItsNameUntilItsTreatmentsAreDeleted() throws {
   var log = MigraineLog()
   let infusion = try add("Infusion", to: .medication, in: &log)
