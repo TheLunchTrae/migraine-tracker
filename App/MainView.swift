@@ -94,6 +94,7 @@ struct MainView: View {
       }
     }
     .buttonStyle(.plain)
+    .labelReservedIconWidth(28)
     .padding(.horizontal)
     .padding(.vertical, 8)
     .frame(minWidth: 200)
