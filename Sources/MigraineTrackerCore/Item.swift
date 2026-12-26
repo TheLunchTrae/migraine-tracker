@@ -18,11 +18,10 @@ public enum ItemKind: Sendable {
   case cause
   case medication
 
-  /// There are no built-in medications, so that the app doesn't seem to recommend any.
   public var builtInItems: [Item] {
     switch self {
     case .cause: CommonCause.allCases.map(\.item)
-    case .medication: []
+    case .medication: CommonMedication.allCases.map(\.item)
     }
   }
 }

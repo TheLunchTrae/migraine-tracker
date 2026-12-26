@@ -56,6 +56,10 @@ struct ScreenTests {
       try await show(
         NavigationStack { CausePicker(selection: .constant(migraine.causeIDs)) }
           .environment(store)), "causes")
+    capture(
+      try await show(
+        NavigationStack { MedicationPicker(inUse: []) { _ in } }.environment(store)),
+      "medications")
   }
 
   private func storeWithSamples() throws -> MigraineStore {

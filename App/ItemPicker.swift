@@ -58,9 +58,16 @@ private struct ItemPicker: View {
           }
           Button(kind.addTitle, systemImage: "plus") { isAdding = true }
         }
-        if !kind.builtInItems.isEmpty {
-          Section(kind.builtInTitle) {
+        switch kind {
+        case .cause:
+          Section("Common Causes") {
             ForEach(kind.builtInItems, content: row)
+          }
+        case .medication:
+          ForEach(CommonMedication.Group.allCases, id: \.self) { group in
+            Section(group.title) {
+              ForEach(group.items, content: row)
+            }
           }
         }
       }
@@ -181,6 +188,16 @@ private struct ItemNameForm: View {
   }
 }
 
+extension CommonMedication.Group {
+  fileprivate var title: String {
+    switch self {
+    case .triptan: "Triptans"
+    case .otherAcute: "Other Migraine Relief"
+    case .preventive: "Preventives"
+    }
+  }
+}
+
 extension ItemKind {
   fileprivate var title: String {
     switch self {
@@ -193,13 +210,6 @@ extension ItemKind {
     switch self {
     case .cause: "Your Causes"
     case .medication: "Your Medications"
-    }
-  }
-
-  fileprivate var builtInTitle: String {
-    switch self {
-    case .cause: "Common Causes"
-    case .medication: "Common Medications"
     }
   }
 

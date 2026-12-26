@@ -52,6 +52,17 @@ func addingACauseThatExistsReusesIt(name: String) throws {
   #expect(log.customItems(.cause, including: []).isEmpty)
 }
 
+@Test func addingACommonMedicationReusesTheCommonOne() {
+  var log = MigraineLog()
+  let sumatriptan = log.addItem(named: "sumatriptan", to: .medication)
+  #expect(sumatriptan == CommonMedication.sumatriptan.id)
+  #expect(log.customItems(.medication, including: []).isEmpty)
+  var saved = migraine()
+  saved.doses = [Dose(medicationID: CommonMedication.sumatriptan.id, time: start)]
+  log.save(saved)
+  #expect(log.migraines[0].doses == saved.doses)
+}
+
 @Test func renamingACauseRenamesItInPastMigraines() throws {
   var log = MigraineLog()
   let cause = try add("Wine", in: &log)
@@ -108,8 +119,8 @@ func addingACauseThatExistsReusesIt(name: String) throws {
 
 @Test func aMedicationTakenInPastMigrainesIsKeptWhenRemoved() throws {
   var log = MigraineLog()
-  let taken = try add("Ibuprofen", to: .medication, in: &log)
-  let unused = try add("Aspirin", to: .medication, in: &log)
+  let taken = try add("Ginger", to: .medication, in: &log)
+  let unused = try add("Magnesium", to: .medication, in: &log)
   var saved = migraine()
   saved.doses = [
     Dose(medicationID: taken, time: start, helped: false),
@@ -119,7 +130,7 @@ func addingACauseThatExistsReusesIt(name: String) throws {
   log.removeItem(taken, from: .medication)
   log.removeItem(unused, from: .medication)
   #expect(log.migraines[0].doses == saved.doses)
-  #expect(log.items([taken, unused], in: .medication).map(\.name) == ["Ibuprofen"])
+  #expect(log.items([taken, unused], in: .medication).map(\.name) == ["Ginger"])
   #expect(log.customItems(.medication, including: []).isEmpty)
 }
 
