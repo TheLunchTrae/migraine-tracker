@@ -10,6 +10,7 @@ public struct Dose: Identifiable, Codable, Equatable, Sendable {
   /// The pain when the dose was taken, from `Migraine.painLevels`. Nil when it wasn't rated.
   public var painBefore: Int?
   /// The pain after the dose, from `painLevelsAfter`. Nil when it wasn't rated, and 0 for no pain.
+  /// Saved only for a dose that helped.
   public var painAfter: Int?
   /// From `reliefTimes`. Saved only for a dose that helped.
   public var minutesToRelief: Int?

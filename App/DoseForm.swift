@@ -12,14 +12,14 @@ struct DoseForm: View {
         AmountPicker(medicationID: dose.medicationID, amount: $dose.amount)
       }
       Section {
-        painPicker("Pain Before (1–10)", levels: Migraine.painLevels, selection: $dose.painBefore)
-        painPicker("Pain After (1–10)", levels: Dose.painLevelsAfter, selection: $dose.painAfter)
         Picker("Helped", selection: $dose.helped) {
           Text("Not Sure").tag(Bool?.none)
           Text("Yes").tag(Bool?.some(true))
           Text("No").tag(Bool?.some(false))
         }
+        PainSlider(title: "Pain Before", levels: Migraine.painLevels, level: $dose.painBefore)
         if dose.helped == true {
+          PainSlider(title: "Pain After", levels: Dose.painLevelsAfter, level: $dose.painAfter)
           Picker("Time to Relief", selection: $dose.minutesToRelief) {
             Text("Not Recorded").tag(Int?.none)
             ForEach(Dose.reliefTimes, id: \.self) { minutes in
@@ -35,19 +35,5 @@ struct DoseForm: View {
     }
     .navigationTitle(name)
     .navigationBarTitleDisplayMode(.inline)
-  }
-
-  private func painPicker(
-    _ title: LocalizedStringKey, levels: ClosedRange<Int>, selection: Binding<Int?>
-  ) -> some View {
-    Picker(title, selection: selection) {
-      Text("Not Rated").tag(Int?.none)
-      ForEach(levels, id: \.self) { level in
-        Group {
-          if level == 0 { Text("No Pain") } else { Text(level, format: .number) }
-        }
-        .tag(Int?.some(level))
-      }
-    }
   }
 }

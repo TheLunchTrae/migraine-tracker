@@ -91,7 +91,7 @@ struct ScreenTests {
       for daysLater in 0..<migraineCount {
         let start = firstDay.addingTimeInterval(86400 * Double(daysLater))
         let dose = Dose(
-          medicationID: CommonMedication.sumatriptan.id, time: start, painBefore: 8,
+          medicationID: CommonMedication.sumatriptan.id, time: start, helped: true, painBefore: 8,
           painAfter: painAfter)
         log.save(Migraine(start: start, timeZone: .gmt, doses: [dose]))
       }
@@ -115,6 +115,27 @@ struct ScreenTests {
     let lowPain = try await pain(after: 2)
     #expect(try await pain(after: 2) == lowPain)
     #expect(try await pain(after: 6) != lowPain)
+  }
+
+  @Test(arguments: [Migraine.painLevels, Dose.painLevelsAfter])
+  func painStaysUnratedUntilTheSliderMoves(levels: ClosedRange<Int>) async throws {
+    let rating = Rating()
+    let window = try await show(
+      PainSlider(title: "Pain", levels: levels, level: Bindable(rating).level))
+    let slider = try #require(window.firstDescendant(UISlider.self))
+    #expect(rating.level == nil)
+
+    func move(to value: Float) {
+      slider.setValue(value, animated: false)
+      slider.sendActions(for: .valueChanged)
+    }
+    let oneStep = (slider.maximumValue - slider.minimumValue) / Float(levels.count)
+    move(to: slider.minimumValue + oneStep)
+    #expect(rating.level == levels.lowerBound)
+    move(to: slider.maximumValue)
+    #expect(rating.level == levels.upperBound)
+    move(to: slider.minimumValue)
+    #expect(rating.level == nil)
   }
 
   private func picture(of view: some View) async throws -> Data? {
@@ -155,6 +176,11 @@ struct ScreenTests {
     window.layoutIfNeeded()
     return window
   }
+}
+
+@Observable
+private final class Rating {
+  var level: Int?
 }
 
 extension UIView {

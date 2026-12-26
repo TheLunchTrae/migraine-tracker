@@ -23,7 +23,11 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     var saved = migraine.wholeMinutes
     saved.causeIDs = saved.causeIDs.filter { item($0, in: .cause) != nil }
     saved.doses = saved.doses.filter { item($0.medicationID, in: .medication) != nil }
+    let replacedDoses = migraines.first { $0.id == saved.id }?.doses ?? []
     for index in saved.doses.indices where saved.doses[index].helped != true {
+      // Early test builds saved the pain after any dose. Those ratings stay in the log.
+      let replacedDose = replacedDoses.first { $0.id == saved.doses[index].id }
+      saved.doses[index].painAfter = replacedDose?.helped == true ? nil : replacedDose?.painAfter
       saved.doses[index].minutesToRelief = nil
     }
     if let index = migraines.firstIndex(where: { $0.id == saved.id }) {

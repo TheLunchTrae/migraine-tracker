@@ -45,6 +45,8 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
       "timeZoneIdentifier":"America/New_York","causeIDs":["poor-sleep","custom-1"],\
       "doses":[{"id":"0B9D7C1E-52E4-4E0C-8E43-6F0B5D1F7A22","medicationID":"custom-2",\
       "time":"2026-12-10T20:30:00Z","helped":true},\
+      {"id":"9A4B6C2D-1E3F-4A5B-8C7D-2F6E8D0C1B35","medicationID":"custom-2",\
+      "time":"2026-12-10T20:45:00Z","helped":false,"painBefore":6,"painAfter":7},\
       {"id":"3C5E8F10-7B2A-4D69-A1C4-9E8D7C6B5A40","medicationID":"custom-2",\
       "time":"2026-12-10T21:00:00Z","helped":true,"painBefore":8,"painAfter":0,\
       "minutesToRelief":45}]}],\
@@ -69,6 +71,11 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     #expect(ratedDose.painAfter == 0)
     #expect(ratedDose.minutesToRelief == 45)
     #expect(migraine.timeZone.identifier == "America/New_York")
+    var savedAgain = log
+    savedAgain.save(migraine)
+    #expect(savedAgain.migraines == log.migraines)
+    let totals = log.totals(for: .allTime, now: migraine.start, timeZone: migraine.timeZone)
+    #expect(totals.relief.pain?.doseCount == 1)
     #expect(log.items(migraine.causeIDs, in: .cause).map(\.name) == ["Poor Sleep", "Red Wine"])
     #expect(log.treatmentDays == [CalendarDay(year: 2026, month: 12, day: 1)])
     #expect(!log.listsOnlyChosenMedications)

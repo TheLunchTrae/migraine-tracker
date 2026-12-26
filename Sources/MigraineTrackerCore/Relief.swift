@@ -10,7 +10,7 @@ public struct Relief: Equatable, Sendable {
     public var share: Double { Double(helpedCount) / Double(doseCount) }
   }
 
-  /// Averages over the doses with pain rated both before and after.
+  /// Averages over the doses that helped, with pain rated both before and after.
   public struct Pain: Equatable, Sendable {
     public let before: Double
     public let after: Double
@@ -39,7 +39,9 @@ public struct Relief: Equatable, Sendable {
       ? nil : Helped(helpedCount: answers.count { $0 }, doseCount: answers.count)
 
     let ratings = doses.compactMap { dose -> (before: Int, after: Int)? in
-      guard let before = dose.painBefore, let after = dose.painAfter else { return nil }
+      guard dose.helped == true, let before = dose.painBefore, let after = dose.painAfter else {
+        return nil
+      }
       return (before, after)
     }
     pain =
