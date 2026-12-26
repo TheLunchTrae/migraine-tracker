@@ -11,6 +11,7 @@ struct MainView: View {
   @State private var tab = MainTab.calendar
   @State private var isChoosingWhatToAdd = false
   @State private var form: LogForm?
+  @State private var probeAppearances = 0
 
   private enum MainTab {
     case calendar
@@ -55,7 +56,7 @@ struct MainView: View {
         }
       }
       Tab("Add", systemImage: "plus", value: .add, role: .prominent) {
-        Color.red.ignoresSafeArea()
+        Color.red.ignoresSafeArea().onAppear { probeAppearances += 1 }
       }
       .accessibilityHint("Choose a migraine or a treatment.")
       .popover(isPresented: $isChoosingWhatToAdd) {
@@ -64,6 +65,9 @@ struct MainView: View {
       }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
+    .overlay(alignment: .top) {
+      Text("appeared \(probeAppearances)").font(.caption2).accessibilityIdentifier("probe")
+    }
   }
 
   /// The system has no button that sits beside the tabs, so Add is a tab that never stays selected.

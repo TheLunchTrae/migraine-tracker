@@ -29,6 +29,7 @@ for runtime, devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=
 for kind, udid in found.items(): print(kind + "=" + udid)
 ')"
 for entry in $phones; do
+  case "$entry" in phone=*) ;; *) continue ;; esac
   kind="${entry%%=*}"; id="${entry#*=}"
   xcrun simctl bootstatus "$id" -b >/dev/null || true
   probe() {
@@ -37,13 +38,13 @@ for entry in $phones; do
   }
   echo "PROBE run $kind"
   probe -only-testing:ProbeUITests/ProbeUITests/testWalk | sed "s/^PICTURE /PICTURE $kind-/"
-  xcrun simctl io "$id" recordVideo --codec=h264 --force ".build/$kind.mov" >/dev/null 2>&1 &
+  xcrun simctl io "$id" recordVideo --codec=h264 --force "$PWD/.build/$kind.mov" 2>&1 &
   recorder=$!
-  probe -only-testing:ProbeUITests/ProbeUITests/testFlash | grep -E 'error:|passed|failed' || true
+  probe -only-testing:ProbeUITests/ProbeUITests/testFlash | grep -E 'error:|passed|failed|PROBE' || true
   kill -INT "$recorder"; wait "$recorder" || true
   avconvert --preset Preset640x480 --source ".build/$kind.mov" --output ".build/$kind.mp4" --replace >/dev/null 2>&1 || cp ".build/$kind.mov" ".build/$kind.mp4"
-  ls -l ".build/$kind.mov" ".build/$kind.mp4"
-  base64 -i ".build/$kind.mp4" | fold -w 4000 | head -4000 | awk -v k="$kind" '{print "VIDEO " k " " NR " " $0}'
+  ls -l ".build/$kind.mov" ".build/$kind.mp4" || continue
+  base64 -i ".build/$kind.mp4" | fold -w 4000 | awk -v k="$kind" '{print "VIDEO " k " " NR " " $0}'
 done
 result_directory="$(mktemp -d .build/test-results.XXXXXX)"
 xcodebuild -project MigraineTracker.xcodeproj -scheme MigraineTracker \

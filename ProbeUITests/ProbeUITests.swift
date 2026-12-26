@@ -59,6 +59,7 @@ final class ProbeUITests: XCTestCase {
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.12)).tap()
       sleep(1)
     }
+    describe(app, "after three taps")
   }
 
   private func launch() -> XCUIApplication {
@@ -72,6 +73,7 @@ final class ProbeUITests: XCTestCase {
   }
 
   private func describe(_ app: XCUIApplication, _ moment: String) {
+    print("PROBE", moment, "| red tab", app.staticTexts["probe"].firstMatch.label)
     for name in ["Calendar", "Totals", "Add"] {
       let button = app.buttons[name].firstMatch
       if button.exists {
