@@ -100,12 +100,12 @@ struct MonthCalendar: UIViewRepresentable {
       let symbols = ["circle.fill", "pills.fill"].compactMap {
         UIImage(systemName: $0, withConfiguration: configuration)
       }
-      let spacing = 2.0
+      let spacing: CGFloat = 2
       let size = CGSize(
         width: symbols.map(\.size.width).reduce(spacing, +),
         height: symbols.map(\.size.height).max() ?? 0)
       return UIGraphicsImageRenderer(size: size).image { _ in
-        var x = 0.0
+        var x: CGFloat = 0
         for symbol in symbols {
           symbol.draw(at: CGPoint(x: x, y: (size.height - symbol.size.height) / 2))
           x += symbol.size.width + spacing
