@@ -16,8 +16,37 @@ for runtime, devices in sorted(payload["devices"].items(), reverse=True):
 sys.exit("No available iOS 27+ iPhone simulator")
 ')"
 mkdir -p .build
+phones="$(xcrun simctl list devices available --json | python3 -c '
+import json, re, sys
+found = {}
+for runtime, devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
+    if not re.search(r"\.iOS-27-", runtime): continue
+    for d in devices:
+        kind = "duo" if "Duo" in d["name"] else "phone"
+        if d["name"].startswith("iPhone") and kind not in found:
+            found[kind] = d["udid"]
+            print("PROBE device", kind, d["name"], runtime, file=sys.stderr)
+for kind, udid in found.items(): print(kind + "=" + udid)
+')"
+for entry in $phones; do
+  kind="${entry%%=*}"; id="${entry#*=}"
+  xcrun simctl bootstatus "$id" -b >/dev/null || true
+  probe() {
+    xcodebuild -project MigraineTracker.xcodeproj -scheme MigraineTracker -destination "platform=iOS Simulator,id=$id" \
+      -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 -parallel-testing-enabled NO "$@" test 2>&1 || true
+  }
+  echo "PROBE run $kind"
+  probe -only-testing:ProbeUITests/ProbeUITests/testWalk | sed "s/^PICTURE /PICTURE $kind-/"
+  xcrun simctl io "$id" recordVideo --codec=h264 --force ".build/$kind.mov" >/dev/null 2>&1 &
+  recorder=$!
+  probe -only-testing:ProbeUITests/ProbeUITests/testFlash | grep -E 'error:|passed|failed' || true
+  kill -INT "$recorder"; wait "$recorder" || true
+  avconvert --preset Preset640x480 --source ".build/$kind.mov" --output ".build/$kind.mp4" --replace >/dev/null 2>&1 || cp ".build/$kind.mov" ".build/$kind.mp4"
+  ls -l ".build/$kind.mov" ".build/$kind.mp4"
+  base64 -i ".build/$kind.mp4" | fold -w 4000 | head -4000 | awk -v k="$kind" '{print "VIDEO " k " " NR " " $0}'
+done
 result_directory="$(mktemp -d .build/test-results.XXXXXX)"
 xcodebuild -project MigraineTracker.xcodeproj -scheme MigraineTracker \
   -destination "platform=iOS Simulator,id=$destination" \
   -derivedDataPath .build/xcode -resultBundlePath "$result_directory/MigraineTrackerTests.xcresult" \
-  CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 ${@+"$@"} test
+  CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 ${@+"$@"} -skip-testing:ProbeUITests test

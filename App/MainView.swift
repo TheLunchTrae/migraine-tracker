@@ -55,7 +55,7 @@ struct MainView: View {
         }
       }
       Tab("Add", systemImage: "plus", value: .add, role: .prominent) {
-        Color(.systemGroupedBackground).ignoresSafeArea()
+        Color.red.ignoresSafeArea()
       }
       .accessibilityHint("Choose a migraine or a treatment.")
       .popover(isPresented: $isChoosingWhatToAdd) {
