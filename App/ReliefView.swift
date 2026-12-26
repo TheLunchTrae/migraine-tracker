@@ -76,14 +76,6 @@ struct ReliefRows: View {
   }
 }
 
-extension Relief.Helped {
-  /// Such as "3 of 4 doses (75%)".
-  var summary: String {
-    let percent = share.formatted(.percent.precision(.fractionLength(0)))
-    return "\(helpedCount) of \(countText(doseCount, "dose")) (\(percent))"
-  }
-}
-
 extension Double {
   var painText: String { formatted(.number.precision(.fractionLength(0...1))) }
 }
