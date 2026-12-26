@@ -48,7 +48,7 @@ struct TreatmentPicker: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          Button(role: .close) { dismiss() }
         }
       }
     }
@@ -270,10 +270,10 @@ private struct ItemNameForm: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          Button(role: .cancel) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save", action: save)
+          Button("Save", systemImage: "checkmark", role: .confirm, action: save)
             .disabled(isBlank || isTaken)
         }
       }

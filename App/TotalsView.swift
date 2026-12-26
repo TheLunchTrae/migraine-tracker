@@ -47,8 +47,7 @@ struct TotalsView: View {
         )
       }
     }
-    .navigationTitle("Totals and Trends")
-    .navigationBarTitleDisplayMode(.inline)
+    .navigationTitle("Totals")
   }
 
   private func list(_ totals: Totals) -> some View {

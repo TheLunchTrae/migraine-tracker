@@ -9,7 +9,7 @@ struct MigraineTrackerApp: App {
 
   var body: some Scene {
     WindowGroup {
-      LogView()
+      MainView()
         .environment(store)
     }
   }
