@@ -25,7 +25,7 @@ struct ReliefView: View {
         } header: {
           Text(trend.title)
         } footer: {
-          Text("Each point covers a \(interval.name.lowercased()). Gaps have no answers.")
+          Text("Each point covers up to a \(interval.name.lowercased()). Gaps have no answers.")
         }
       }
     }

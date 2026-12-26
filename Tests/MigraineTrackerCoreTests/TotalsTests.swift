@@ -142,12 +142,16 @@ func aPastMonthOrYearIsLongEnoughForItsOwnAverage(today: CalendarDay) {
   #expect(totals.migraineTrend.map(\.migraineCount) == [1, 0])
 }
 
-@Test func aMigraineCountsOnTheDayWhereItWasLogged() throws {
+@Test func aMigraineAndItsDosesCountOnTheDayWhereTheyWereLogged() throws {
   let start = try date("2026-12-27T01:00:00+09:00")
   let log = log(Migraine(start: start, timeZone: tokyo, doses: [dose()]))
   let days = log.totals(for: .allTime, now: start, timeZone: tokyo).migraineTrend
     .filter { $0.migraineCount == 1 }.map(\.days)
-  #expect(days == [day(2026, 12, 27)...day(2026, 12, 27)])
+  let loggedDay = day(2026, 12, 27)
+  #expect(days == [loggedDay...loggedDay])
+  let loggedDayTotals = log.totals(
+    for: .custom(loggedDay, loggedDay), now: start, timeZone: tokyo)
+  #expect(loggedDayTotals.medications.map(\.timesTaken) == [1])
 }
 
 @Test func anEntryFromATimeZoneAheadCountsBeforeThatDayStartsHere() throws {
