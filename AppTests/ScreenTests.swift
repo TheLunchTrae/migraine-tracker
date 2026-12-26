@@ -21,7 +21,6 @@ struct ScreenTests {
     #expect(calendar.delegate?.calendarView?(calendar, decorationFor: treatmentComponents) != nil)
     let distantDay = DateComponents(year: 2001, month: 1, day: 1)
     #expect(calendar.delegate?.calendarView?(calendar, decorationFor: distantDay) == nil)
-    capture(window, "log")
   }
 
   @Test func theCalendarFollowsTheTimeZoneBackADay() async throws {
@@ -70,41 +69,6 @@ struct ScreenTests {
     #expect(Set(pictures).count == pictures.count)
   }
 
-  @Test func temporaryCaptures() async throws {
-    let store = try storeWithSamples()
-    let migraine = try #require(store.log?.migraines.first)
-    let form = try await show(MigraineForm(migraine: migraine, isNew: false).environment(store))
-    capture(form, "edit")
-    capture(form, "editagain")
-    let pastDay = CalendarDay(year: 2026, month: 12, day: 8)
-    let new = try await show(
-      MigraineForm(migraine: Migraine(on: pastDay, now: .now, timeZone: .current), isNew: true)
-        .environment(store))
-    capture(new, "new")
-    capture(new, "newagain")
-    capture(
-      try await show(
-        NavigationStack { CausePicker(selection: .constant(migraine.causeIDs)) }
-          .environment(store)), "causes")
-    capture(
-      try await show(
-        NavigationStack { MedicationPicker(inUse: []) { _ in } }.environment(store)),
-      "medications")
-    capture(
-      try await show(
-        TreatmentPicker(day: CalendarDay(.now, in: .current)).environment(store)), "treatment")
-    capture(
-      try await show(
-        NavigationStack {
-          DoseForm(
-            name: "Sumatriptan",
-            dose: .constant(
-              Dose(
-                medicationID: CommonMedication.sumatriptan.id, time: .now,
-                amount: DoseAmount(strength: 50, unit: .milligrams, count: 2))))
-        }.environment(store)), "dose")
-  }
-
   private func storeWithSamples() throws -> MigraineStore {
     let store = MigraineStore(
       file: MigraineLogFile(
@@ -135,21 +99,6 @@ struct ScreenTests {
     try await Task.sleep(for: .seconds(2))
     window.layoutIfNeeded()
     return window
-  }
-
-  private func capture(_ window: UIWindow, _ name: String) {
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    let data = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
-      .jpegData(withCompressionQuality: 0.7) { _ in
-        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-      }
-    let text = Array(data.base64EncodedString())
-    print("CAPTURE-BEGIN \(name)")
-    for start in stride(from: 0, to: text.count, by: 1000) {
-      print("\nCAPTURE \(start) " + String(text[start..<min(start + 1000, text.count)]))
-    }
-    print("CAPTURE-END \(name)")
   }
 }
 
