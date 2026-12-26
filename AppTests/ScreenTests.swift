@@ -64,11 +64,13 @@ struct ScreenTests {
         url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")))
     store.read()
     try store.change { log in
-      let wine = log.addCause(named: "Red Wine")
+      let wine = log.addItem(named: "Red Wine", to: .cause)
+      let ibuprofen = log.addItem(named: "Ibuprofen", to: .medication)
       log.save(
         Migraine(
           start: .now.addingTimeInterval(-90000), timeZone: .current, painLevel: 7,
-          causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self))))
+          causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self)),
+          doses: [ibuprofen].compactMap(\.self).map { Dose(medicationID: $0, time: .now) }))
     }
     return store
   }

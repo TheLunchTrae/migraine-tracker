@@ -4,7 +4,7 @@ import Testing
 
 private let start = Date(timeIntervalSince1970: 1_796_900_400)
 
-private func migraine(causes: Set<CauseID> = []) -> Migraine {
+private func migraine(causes: Set<ItemID> = []) -> Migraine {
   Migraine(
     start: start, end: start.addingTimeInterval(7200), timeZone: .gmt, causeIDs: causes)
 }
@@ -37,71 +37,104 @@ private func migraine(causes: Set<CauseID> = []) -> Migraine {
 @Test(arguments: ["Red Wine", " red  wine ", "RED WINE", "Réd Wine"])
 func addingACauseThatExistsReusesIt(name: String) throws {
   var log = MigraineLog()
-  let cause = try add("Red Wine", to: &log)
-  let again = log.addCause(named: name)
+  let cause = try add("Red Wine", in: &log)
+  let again = log.addItem(named: name, to: .cause)
   #expect(again == cause)
-  #expect(log.customCauses(including: []).map(\.name) == ["Red Wine"])
+  #expect(log.customItems(.cause, including: []).map(\.name) == ["Red Wine"])
 }
 
 @Test func addingACommonCauseReusesTheCommonOne() {
   var log = MigraineLog()
-  let stress = log.addCause(named: "stress")
-  let blank = log.addCause(named: "  ")
+  let stress = log.addItem(named: "stress", to: .cause)
+  let blank = log.addItem(named: "  ", to: .cause)
   #expect(stress == CommonCause.stress.id)
   #expect(blank == nil)
-  #expect(log.customCauses(including: []).isEmpty)
+  #expect(log.customItems(.cause, including: []).isEmpty)
 }
 
 @Test func renamingACauseRenamesItInPastMigraines() throws {
   var log = MigraineLog()
-  let cause = try add("Wine", to: &log)
-  let other = try add("Perfume", to: &log)
+  let cause = try add("Wine", in: &log)
+  let other = try add("Perfume", in: &log)
   log.save(migraine(causes: [cause]))
-  let renamed = log.renameCause(cause, to: "Red Wine")
+  let renamed = log.renameItem(cause, to: "Red Wine", in: .cause)
   #expect(renamed)
-  #expect(log.causes(log.migraines[0].causeIDs).map(\.name) == ["Red Wine"])
-  let recapitalized = log.renameCause(cause, to: "red wine")
+  #expect(log.items(log.migraines[0].causeIDs, in: .cause).map(\.name) == ["Red Wine"])
+  let recapitalized = log.renameItem(cause, to: "red wine", in: .cause)
   #expect(recapitalized)
   for taken in ["perfume", "Stress", " "] {
-    let accepted = log.renameCause(cause, to: taken)
+    let accepted = log.renameItem(cause, to: taken, in: .cause)
     #expect(!accepted)
   }
-  #expect(log.causes([cause, other]).map(\.name) == ["Perfume", "red wine"])
+  #expect(log.items([cause, other], in: .cause).map(\.name) == ["Perfume", "red wine"])
 }
 
 @Test func removingACauseKeepsItInPastMigraines() throws {
   var log = MigraineLog()
-  let used = try add("Red Wine", to: &log)
-  let unused = try add("Perfume", to: &log)
+  let used = try add("Red Wine", in: &log)
+  let unused = try add("Perfume", in: &log)
   log.save(migraine(causes: [used]))
-  log.removeCause(used)
-  log.removeCause(unused)
-  #expect(log.customCauses(including: []).isEmpty)
-  #expect(log.customCauses(including: [used]).map(\.id) == [used])
-  #expect(log.causes(log.migraines[0].causeIDs).map(\.name) == ["Red Wine"])
-  let restored = log.addCause(named: "red wine")
+  log.removeItem(used, from: .cause)
+  log.removeItem(unused, from: .cause)
+  #expect(log.customItems(.cause, including: []).isEmpty)
+  #expect(log.customItems(.cause, including: [used]).map(\.id) == [used])
+  #expect(log.items(log.migraines[0].causeIDs, in: .cause).map(\.name) == ["Red Wine"])
+  let restored = log.addItem(named: "red wine", to: .cause)
   #expect(restored == used)
-  #expect(log.customCauses(including: []).map(\.id) == [used])
+  #expect(log.customItems(.cause, including: []).map(\.id) == [used])
 }
 
 @Test func aMigraineIsNotSavedWithACauseThatNoLongerExists() throws {
   var log = MigraineLog()
-  let removed = try add("Red Wine", to: &log)
-  log.removeCause(removed)
+  let removed = try add("Red Wine", in: &log)
+  log.removeItem(removed, from: .cause)
   log.save(migraine(causes: [removed, CommonCause.stress.id]))
   #expect(log.migraines[0].causeIDs == [CommonCause.stress.id])
 }
 
 @Test func aRemovedCauseFreesItsNameOnceNoMigraineHasIt() throws {
   var log = MigraineLog()
-  let removed = try add("Wine", to: &log)
-  let other = try add("Red Wine", to: &log)
+  let removed = try add("Wine", in: &log)
+  let other = try add("Red Wine", in: &log)
   let saved = migraine(causes: [removed])
   log.save(saved)
-  log.removeCause(removed)
-  let renamedWhileUsed = log.renameCause(other, to: "Wine")
+  log.removeItem(removed, from: .cause)
+  let renamedWhileUsed = log.renameItem(other, to: "Wine", in: .cause)
   #expect(!renamedWhileUsed)
   log.deleteMigraine(saved.id)
-  let renamedAfterward = log.renameCause(other, to: "Wine")
+  let renamedAfterward = log.renameItem(other, to: "Wine", in: .cause)
   #expect(renamedAfterward)
+}
+
+@Test func aMedicationTakenInPastMigrainesIsKeptWhenRemoved() throws {
+  var log = MigraineLog()
+  let taken = try add("Ibuprofen", to: .medication, in: &log)
+  let unused = try add("Aspirin", to: .medication, in: &log)
+  var saved = migraine()
+  saved.doses = [
+    Dose(medicationID: taken, time: start, helped: false),
+    Dose(medicationID: taken, time: start.addingTimeInterval(3600)),
+  ]
+  log.save(saved)
+  log.removeItem(taken, from: .medication)
+  log.removeItem(unused, from: .medication)
+  #expect(log.migraines[0].doses == saved.doses)
+  #expect(log.items([taken, unused], in: .medication).map(\.name) == ["Ibuprofen"])
+  #expect(log.customItems(.medication, including: []).isEmpty)
+}
+
+@Test func aCauseAndAMedicationCanShareAName() throws {
+  var log = MigraineLog()
+  let medication = try add("Caffeine", to: .medication, in: &log)
+  #expect(medication != CommonCause.caffeine.id)
+  #expect(log.customItems(.cause, including: []).isEmpty)
+}
+
+@Test func aNewDoseIsNowWhileStillGoingAndAtTheStartOtherwise() {
+  let now = start.addingTimeInterval(86400)
+  let medication = ItemID(rawValue: "custom-1")
+  var logged = migraine()
+  #expect(logged.newDose(of: medication, now: now).time == start)
+  logged.end = nil
+  #expect(logged.newDose(of: medication, now: now).time == now)
 }

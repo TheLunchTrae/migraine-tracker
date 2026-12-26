@@ -1,7 +1,7 @@
 # Unnamed Migraine Tracker
 
-An iPhone app for keeping track of your migraines: when they happened, how painful they were
-and what may have caused them. The name is a placeholder.
+An iPhone app for keeping track of your migraines: when they happened, how painful they were,
+what may have caused them and what you took. The name is a placeholder.
 
 Requires iOS 27 or later.
 

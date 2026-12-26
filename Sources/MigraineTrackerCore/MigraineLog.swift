@@ -2,7 +2,8 @@ import Foundation
 
 public struct MigraineLog: Codable, Equatable, Sendable {
   public private(set) var migraines: [Migraine] = []
-  private var customCauses: [CustomCause] = []
+  private var customCauses: [CustomItem] = []
+  private var medications: [CustomItem] = []
 
   public init() {}
 
@@ -17,80 +18,98 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   /// Adds the migraine, or replaces the one with its ID.
   public mutating func save(_ migraine: Migraine) {
     var saved = migraine.wholeMinutes
-    saved.causeIDs = saved.causeIDs.filter { cause($0) != nil }
+    saved.causeIDs = saved.causeIDs.filter { item($0, in: .cause) != nil }
+    saved.doses = saved.doses.filter { item($0.medicationID, in: .medication) != nil }
     if let index = migraines.firstIndex(where: { $0.id == saved.id }) {
       migraines[index] = saved
     } else {
       migraines.append(saved)
     }
-    forgetUnusedRemovedCauses()
+    forgetUnusedHiddenItems()
   }
 
   public mutating func deleteMigraine(_ id: Migraine.ID) {
     migraines.removeAll { $0.id == id }
-    forgetUnusedRemovedCauses()
+    forgetUnusedHiddenItems()
   }
 
-  public var commonCauses: [Cause] { CommonCause.allCases.map(\.cause) }
-
-  /// The causes someone added themselves, with removed ones only if they are in `selected`.
-  public func customCauses(including selected: Set<CauseID>) -> [Cause] {
-    sorted(customCauses.filter { !$0.isHidden || selected.contains($0.id) }.map(\.cause))
+  /// The items someone added themselves, with removed ones only if they are in `selected`.
+  public func customItems(_ kind: ItemKind, including selected: Set<ItemID>) -> [Item] {
+    sorted(self[kind].filter { !$0.isHidden || selected.contains($0.id) }.map(\.item))
   }
 
-  public func causes(_ ids: Set<CauseID>) -> [Cause] {
-    sorted(ids.compactMap(cause))
+  public func items(_ ids: Set<ItemID>, in kind: ItemKind) -> [Item] {
+    sorted(ids.compactMap { item($0, in: kind) })
   }
 
-  /// Returns the existing cause when one already has the name, so that its history isn't split.
+  /// Returns the existing item when one already has the name, so that its history isn't split.
   /// Returns nil for a blank name.
-  public mutating func addCause(named name: String) -> CauseID? {
+  public mutating func addItem(named name: String, to kind: ItemKind) -> ItemID? {
     let name = Self.trimmed(name)
     guard !name.isEmpty else { return nil }
-    if let existing = causeID(named: name) {
-      if let index = customCauses.firstIndex(where: { $0.id == existing }) {
-        customCauses[index].isHidden = false
+    if let existing = itemID(named: name, in: kind) {
+      if let index = self[kind].firstIndex(where: { $0.id == existing }) {
+        self[kind][index].isHidden = false
       }
       return existing
     }
-    let id = CauseID(rawValue: "custom-" + UUID().uuidString)
-    customCauses.append(CustomCause(id: id, name: name))
+    let id = ItemID(rawValue: "custom-" + UUID().uuidString)
+    self[kind].append(CustomItem(id: id, name: name))
     return id
   }
 
-  /// Returns false, changing nothing, when the name is blank or another cause has it.
-  public mutating func renameCause(_ id: CauseID, to name: String) -> Bool {
+  /// Returns false, changing nothing, when the name is blank or another item has it.
+  public mutating func renameItem(_ id: ItemID, to name: String, in kind: ItemKind) -> Bool {
     let name = Self.trimmed(name)
-    guard !name.isEmpty, let index = customCauses.firstIndex(where: { $0.id == id }),
-      [nil, id].contains(causeID(named: name))
+    guard !name.isEmpty, let index = self[kind].firstIndex(where: { $0.id == id }),
+      [nil, id].contains(itemID(named: name, in: kind))
     else { return false }
-    customCauses[index].name = name
+    self[kind][index].name = name
     return true
   }
 
-  /// Stops offering a cause. Migraines that already have it keep it.
-  public mutating func removeCause(_ id: CauseID) {
-    guard let index = customCauses.firstIndex(where: { $0.id == id }) else { return }
-    customCauses[index].isHidden = true
-    forgetUnusedRemovedCauses()
+  /// Stops offering an item. Migraines that already have it keep it.
+  public mutating func removeItem(_ id: ItemID, from kind: ItemKind) {
+    guard let index = self[kind].firstIndex(where: { $0.id == id }) else { return }
+    self[kind][index].isHidden = true
+    forgetUnusedHiddenItems()
   }
 
-  private mutating func forgetUnusedRemovedCauses() {
-    let used = Set(migraines.flatMap(\.causeIDs))
+  private mutating func forgetUnusedHiddenItems() {
+    let used = Set(migraines.flatMap { Array($0.causeIDs) + $0.doses.map(\.medicationID) })
     customCauses.removeAll { $0.isHidden && !used.contains($0.id) }
+    medications.removeAll { $0.isHidden && !used.contains($0.id) }
   }
 
-  private func cause(_ id: CauseID) -> Cause? {
-    CommonCause(rawValue: id.rawValue)?.cause ?? customCauses.first { $0.id == id }?.cause
+  private subscript(kind: ItemKind) -> [CustomItem] {
+    get {
+      switch kind {
+      case .cause: customCauses
+      case .medication: medications
+      }
+    }
+    set {
+      switch kind {
+      case .cause: customCauses = newValue
+      case .medication: medications = newValue
+      }
+    }
   }
 
-  private func causeID(named name: String) -> CauseID? {
-    let everyCause = commonCauses + customCauses.map(\.cause)
-    return everyCause.first { Self.comparable($0.name) == Self.comparable(name) }?.id
+  private func everyItem(in kind: ItemKind) -> [Item] {
+    kind.builtInItems + self[kind].map(\.item)
   }
 
-  private func sorted(_ causes: [Cause]) -> [Cause] {
-    causes.sorted { Self.comparable($0.name) < Self.comparable($1.name) }
+  private func item(_ id: ItemID, in kind: ItemKind) -> Item? {
+    everyItem(in: kind).first { $0.id == id }
+  }
+
+  private func itemID(named name: String, in kind: ItemKind) -> ItemID? {
+    everyItem(in: kind).first { Self.comparable($0.name) == Self.comparable(name) }?.id
+  }
+
+  private func sorted(_ items: [Item]) -> [Item] {
+    items.sorted { Self.comparable($0.name) < Self.comparable($1.name) }
   }
 
   private static func trimmed(_ name: String) -> String {

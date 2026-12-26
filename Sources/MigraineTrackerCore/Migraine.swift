@@ -9,13 +9,14 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
   public let timeZoneIdentifier: String
   /// From `painLevels`. Nil when it wasn't rated, which isn't the same as no pain.
   public var painLevel: Int?
-  public var causeIDs: Set<CauseID>
+  public var causeIDs: Set<ItemID>
+  public var doses: [Dose]
 
   public static let painLevels = 1...10
 
   public init(
     id: UUID = UUID(), start: Date, end: Date? = nil, timeZone: TimeZone,
-    painLevel: Int? = nil, causeIDs: Set<CauseID> = []
+    painLevel: Int? = nil, causeIDs: Set<ItemID> = [], doses: [Dose] = []
   ) {
     self.id = id
     self.start = start
@@ -23,6 +24,7 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
     self.timeZoneIdentifier = timeZone.identifier
     self.painLevel = painLevel
     self.causeIDs = causeIDs
+    self.doses = doses
   }
 
   /// A starting point for logging a migraine on a day: still going if the day is today, and an
@@ -40,6 +42,11 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
 
   public var timeZone: TimeZone { TimeZone(identifier: timeZoneIdentifier) ?? .gmt }
 
+  /// A dose taken now if the migraine is still going, and when it started otherwise.
+  public func newDose(of medicationID: ItemID, now: Date) -> Dose {
+    Dose(medicationID: medicationID, time: end == nil ? now : start)
+  }
+
   public var hasValidTimes: Bool {
     guard let end = wholeMinutes.end else { return true }
     return wholeMinutes.start < end
@@ -56,6 +63,11 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
     var migraine = self
     migraine.start = start.wholeMinute
     migraine.end = end?.wholeMinute
+    migraine.doses = doses.map { dose in
+      var dose = dose
+      dose.time = dose.time.wholeMinute
+      return dose
+    }
     return migraine
   }
 }

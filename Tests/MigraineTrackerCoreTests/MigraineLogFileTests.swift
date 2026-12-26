@@ -12,12 +12,16 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
   try withFile { file in
     #expect(try file.read() == MigraineLog())
     var log = MigraineLog()
-    let used = try add("Red Wine", to: &log)
+    let used = try add("Red Wine", in: &log)
     log.save(
       Migraine(start: .now, timeZone: .gmt, painLevel: 7, causeIDs: [used, CommonCause.stress.id]))
     log.save(
       Migraine(start: .now.addingTimeInterval(-7200.5), end: .now, timeZone: .gmt))
-    log.removeCause(used)
+    log.removeItem(used, from: .cause)
+    let medication = try add("Ibuprofen", to: .medication, in: &log)
+    log.save(
+      Migraine(
+        start: .now, timeZone: .gmt, doses: [Dose(medicationID: medication, time: .now)]))
     try file.write(log)
     #expect(try file.read() == log)
   }
@@ -29,8 +33,11 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     let saved = """
       {"version":1,"log":{"migraines":[{"id":"5E0F4A52-6E0B-4B0E-9C63-0C7F4B0E1A11",\
       "start":"2026-12-10T20:00:00Z","end":"2026-12-10T22:00:00Z",\
-      "timeZoneIdentifier":"America/New_York","causeIDs":["poor-sleep","custom-1"]}],\
-      "customCauses":[{"id":"custom-1","name":"Red Wine","isHidden":true}]}}
+      "timeZoneIdentifier":"America/New_York","causeIDs":["poor-sleep","custom-1"],\
+      "doses":[{"id":"0B9D7C1E-52E4-4E0C-8E43-6F0B5D1F7A22","medicationID":"custom-2",\
+      "time":"2026-12-10T20:30:00Z","helped":true}]}],\
+      "customCauses":[{"id":"custom-1","name":"Red Wine","isHidden":true}],\
+      "medications":[{"id":"custom-2","name":"Ibuprofen","isHidden":false}]}}
       """
     try file.write(MigraineLog())
     try Data(saved.utf8).write(to: file.url)
@@ -38,8 +45,9 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     let migraine = try #require(log.migraines.first)
     #expect(migraine.end == migraine.start.addingTimeInterval(7200))
     #expect(migraine.painLevel == nil)
+    #expect(migraine.doses.map(\.helped) == [true])
     #expect(migraine.timeZone.identifier == "America/New_York")
-    #expect(log.causes(migraine.causeIDs).map(\.name) == ["Poor Sleep", "Red Wine"])
+    #expect(log.items(migraine.causeIDs, in: .cause).map(\.name) == ["Poor Sleep", "Red Wine"])
   }
 }
 

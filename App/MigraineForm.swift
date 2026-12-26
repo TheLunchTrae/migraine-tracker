@@ -35,6 +35,7 @@ struct MigraineForm: View {
             LabeledContent("Causes", value: causeNames)
           }
         }
+        medication
         if !isNew {
           Section {
             Button("Delete Migraine", role: .destructive) { isConfirmingDeletion = true }
@@ -61,6 +62,7 @@ struct MigraineForm: View {
         }
       }
     }
+    .environment(\.timeZone, migraine.timeZone)
     .interactiveDismissDisabled(migraine != original)
     .saveFailureAlert(isPresented: $saveFailed)
   }
@@ -81,7 +83,27 @@ struct MigraineForm: View {
         Text("Times are in \(timeZoneName), where you logged this migraine.")
       }
     }
-    .environment(\.timeZone, migraine.timeZone)
+  }
+
+  private var medication: some View {
+    Section("Medication") {
+      ForEach($migraine.doses) { $dose in
+        let name = medicationName(dose.medicationID)
+        NavigationLink {
+          DoseForm(name: name, dose: $dose)
+        } label: {
+          LabeledContent(name) {
+            Text(dose.time, format: .dateTime.month().day().hour().minute())
+          }
+        }
+      }
+      .onDelete { migraine.doses.remove(atOffsets: $0) }
+      NavigationLink("Add Medication") {
+        MedicationPicker(inUse: Set(migraine.doses.map(\.medicationID))) {
+          migraine.doses.append(migraine.newDose(of: $0, now: .now))
+        }
+      }
+    }
   }
 
   /// Has a fallback because the End picker can read it once more while Still Going removes it.
@@ -103,8 +125,12 @@ struct MigraineForm: View {
   }
 
   private var causeNames: String {
-    let names = store.log?.causes(migraine.causeIDs).map(\.name) ?? []
+    let names = store.log?.items(migraine.causeIDs, in: .cause).map(\.name) ?? []
     return names.isEmpty ? "None" : names.formatted(.list(type: .and))
+  }
+
+  private func medicationName(_ id: ItemID) -> String {
+    store.log?.items([id], in: .medication).first?.name ?? ""
   }
 
   private var timeZoneName: String {

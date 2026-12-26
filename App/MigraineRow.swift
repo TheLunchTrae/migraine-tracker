@@ -3,7 +3,8 @@ import SwiftUI
 
 struct MigraineRow: View {
   let migraine: Migraine
-  let causes: [Cause]
+  let causes: [Item]
+  let medications: [Item]
 
   var body: some View {
     VStack(alignment: .leading) {
@@ -14,6 +15,11 @@ struct MigraineRow: View {
       }
       if !causes.isEmpty {
         Text(causes.map(\.name).formatted(.list(type: .and)))
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      if !medications.isEmpty {
+        Text("Took \(medications.map(\.name).formatted(.list(type: .and)))")
           .font(.subheadline)
           .foregroundStyle(.secondary)
       }

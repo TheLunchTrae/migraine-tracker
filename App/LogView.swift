@@ -57,7 +57,10 @@ struct LogView: View {
           Button {
             form = PresentedForm(migraine: migraine, isNew: false)
           } label: {
-            MigraineRow(migraine: migraine, causes: log.causes(migraine.causeIDs))
+            MigraineRow(
+              migraine: migraine, causes: log.items(migraine.causeIDs, in: .cause),
+              medications: log.items(
+                Set(migraine.doses.map(\.medicationID)), in: .medication))
           }
           .foregroundStyle(.primary)
         }

@@ -1,19 +1,3 @@
-import Foundation
-
-/// Identifies a cause in saved migraines, so a cause can be renamed without losing its history.
-public struct CauseID: RawRepresentable, Hashable, Codable, Sendable {
-  public let rawValue: String
-
-  public init(rawValue: String) {
-    self.rawValue = rawValue
-  }
-}
-
-public struct Cause: Identifiable, Hashable, Sendable {
-  public let id: CauseID
-  public let name: String
-}
-
 /// The raw values are saved in people's logs, so they can't change. The names can.
 public enum CommonCause: String, CaseIterable, Sendable {
   case alcohol
@@ -33,7 +17,7 @@ public enum CommonCause: String, CaseIterable, Sendable {
   case travel
   case weather
 
-  public var id: CauseID { CauseID(rawValue: rawValue) }
+  public var id: ItemID { ItemID(rawValue: rawValue) }
 
   public var name: String {
     switch self {
@@ -56,13 +40,5 @@ public enum CommonCause: String, CaseIterable, Sendable {
     }
   }
 
-  var cause: Cause { Cause(id: id, name: name) }
-}
-
-struct CustomCause: Codable, Equatable, Sendable {
-  let id: CauseID
-  var name: String
-  var isHidden = false
-
-  var cause: Cause { Cause(id: id, name: name) }
+  var item: Item { Item(id: id, name: name) }
 }
