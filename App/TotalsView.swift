@@ -43,6 +43,7 @@ struct TotalsView: View {
             Button("Migraine", systemImage: "brain.head.profile", action: addMigraine)
             Button("Treatment", systemImage: "pills.fill", action: addTreatment)
           }
+          .accessibilityHint("Choose a migraine or a treatment.")
           .menuOrder(.fixed)
           .buttonStyle(.borderedProminent)
           .controlSize(.large)
