@@ -33,9 +33,8 @@ struct LogMedicationIntent: AppIntent {
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let taken = try SpokenMedication(
-      medication.item, amount: amount ?? medication.amount?.total,
-      unit: amount == nil ? medication.amount?.unit : unit?.doseUnit, time: time, now: .now,
-      timeZone: .current)
+      medication.item, dose: medication.amount, amount: amount, unit: unit?.doseUnit, time: time,
+      now: .now, timeZone: .current)
     let reply = try taken.log(in: store)
     return .result(dialog: "\(reply)")
   }
@@ -71,12 +70,24 @@ struct SpokenMedication {
   private let now: Date
   private let timeZone: TimeZone
 
+  /// The `dose` is part of the medication that was chosen. The amount and unit are set separately.
   init(
-    _ item: SpokenItem, amount: Double? = nil, unit: DoseAmount.Unit? = nil, time: Date? = nil,
-    now: Date, timeZone: TimeZone
+    _ item: SpokenItem, dose: SpokenAmount? = nil, amount: Double? = nil,
+    unit: DoseAmount.Unit? = nil, time: Date? = nil, now: Date, timeZone: TimeZone
   ) throws(SiriFailure) {
     self.item = item
-    self.amount = amount.flatMap { SpokenAmount($0, unit: unit) }
+    if let amount {
+      if dose != nil, unit == nil { throw .amountNeedsUnit }
+      let isCountOfDose = unit == .tablets && dose?.unit != .tablets
+      self.amount =
+        if let dose, isCountOfDose {
+          SpokenAmount(amount * dose.number, unit: dose.unit)
+        } else {
+          SpokenAmount(amount, unit: unit)
+        }
+    } else {
+      self.amount = dose
+    }
     self.time = time ?? now
     self.now = now
     self.timeZone = timeZone
@@ -155,8 +166,15 @@ struct SpokenMedication {
 }
 
 extension SpokenAmount {
-  fileprivate var text: String {
+  /// Such as "50 mg" or "2 tablets".
+  var text: String {
     unit.map { DoseAmount(strength: number, unit: $0).text } ?? number.formatted()
+  }
+
+  /// The way it's said, such as "50 milligrams".
+  var spelledOutText: String {
+    guard unit == .milligrams else { return text }
+    return number == 1 ? "1 milligram" : "\(number.formatted()) milligrams"
   }
 }
 

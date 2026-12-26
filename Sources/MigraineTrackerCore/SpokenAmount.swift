@@ -40,3 +40,36 @@ public struct SpokenAmount: Codable, Hashable, Sendable {
     abs(other - number) < 0.0001
   }
 }
+
+extension SpokenAmount {
+  /// Splits an amount from the start or end of what was said, such as "50 mg of sumatriptan" or
+  /// "Imitrex 50". Nil without one.
+  public static func split(from text: String) -> (amount: SpokenAmount, name: String)? {
+    let amountFirst =
+      /(?<number>[0-9]+(?:\.[0-9]+)?)(?:\s*(?<unit>mg|milligrams?|units?|tablets?))?\s+(?:of\s+)?(?<name>\S.*)/
+      .ignoresCase()
+    let amountLast =
+      /(?<name>\S.*?)\s+(?<number>[0-9]+(?:\.[0-9]+)?)(?:\s*(?<unit>mg|milligrams?|units?|tablets?))?/
+      .ignoresCase()
+    let text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    let number: Substring
+    let unitName: Substring?
+    let name: Substring
+    if let match = text.wholeMatch(of: amountFirst) {
+      (number, unitName, name) = (match.number, match.unit, match.name)
+    } else if let match = text.wholeMatch(of: amountLast) {
+      (number, unitName, name) = (match.number, match.unit, match.name)
+    } else {
+      return nil
+    }
+    let unit: DoseAmount.Unit? =
+      switch unitName?.lowercased().first {
+      case "m": .milligrams
+      case "u": .units
+      case "t": .tablets
+      default: nil
+      }
+    guard let amount = Double(number).flatMap({ SpokenAmount($0, unit: unit) }) else { return nil }
+    return (amount, String(name))
+  }
+}

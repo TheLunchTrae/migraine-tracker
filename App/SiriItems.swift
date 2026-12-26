@@ -9,7 +9,7 @@ struct MedicationEntity: AppEntity {
   /// What to put in a `SpokenEntry`. It has no ID when the name wasn't matched.
   let item: SpokenItem
   /// Part of the medication because a phrase for Siri can include only one value.
-  let amount: DoseAmount?
+  let amount: SpokenAmount?
   private let title: String
   private let synonyms: [String]
 
@@ -92,57 +92,49 @@ extension DisplayRepresentation {
 
 /// A cause or medication as Siri and Shortcuts know it.
 struct SiriItem: Equatable, Sendable {
+  /// Shortcuts save it, so its form can't change.
   let id: String
   let item: SpokenItem
-  var amount: DoseAmount?
+  let amount: SpokenAmount?
   let synonyms: [String]
 
   var title: String { amount.map { "\(item.name) \($0.text)" } ?? item.name }
 
-  fileprivate init(_ item: Item) {
-    self.item = SpokenItem(id: item.id, name: item.name)
-    id = self.item.identifier
-    synonyms = item.brandNames
+  fileprivate init(_ item: Item, amount: SpokenAmount? = nil) {
+    self.init(
+      SpokenItem(id: item.id, name: item.name), brandNames: item.brandNames, amount: amount)
   }
 
-  /// The medication with one of its listed strengths. Shortcuts save the ID, so its form can't
-  /// change.
-  fileprivate init(_ medication: CommonMedication, strength: Double) {
-    let plain = SiriItem(medication.item)
-    let amount = DoseAmount(strength: strength, unit: medication.unit)
-    item = plain.item
+  /// The ID that was asked for has the name from before an item was renamed.
+  fileprivate init(
+    _ item: SpokenItem, brandNames: [String] = [], amount: SpokenAmount? = nil, id: String? = nil
+  ) {
+    self.item = item
     self.amount = amount
-    id = "\(strength)\(Self.strengthSeparator)\(plain.id)"
+    guard let amount else {
+      self.id = id ?? item.identifier
+      synonyms = brandNames
+      return
+    }
+    self.id =
+      id
+      ?? "\(amount.number) \(amount.unit?.rawValue ?? "")\(Self.amountSeparator)\(item.identifier)"
     // All of these may count toward Apple's limit of 1,000 phrases for the app.
     synonyms =
-      ([item.name] + plain.synonyms).map { "\($0) \(amount.spelledOutText)" }
+      ([item.name] + brandNames).map { "\($0) \(amount.spelledOutText)" }
       + ["\(amount.spelledOutText) of \(item.name)"]
   }
 
-  private static let strengthSeparator: Character = "@"
+  private static let amountSeparator: Character = "@"
 
-  /// Splits an ID into the strength, if it has one, and the ID of the medication or cause.
-  fileprivate static func parts(of id: String) -> (strength: Double?, id: String) {
-    let parts = id.split(separator: strengthSeparator, maxSplits: 1)
-    guard parts.count == 2, let strength = Double(parts[0]) else { return (nil, id) }
-    return (strength, String(parts[1]))
-  }
-
-  /// Whether this is what was said, however the unit is written.
-  fileprivate func isNamed(_ name: String) -> Bool {
-    func comparable(_ text: String) -> String {
-      text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-        .replacing(/milligrams?/, with: "mg").filter { !$0.isWhitespace }
-    }
-    let name = comparable(name)
-    return synonyms.contains { comparable($0) == name }
-  }
-
-  /// Keeps the ID that was asked for, which has the name from before an item was renamed.
-  fileprivate init(id: String, item: SpokenItem, synonyms: [String]) {
-    self.id = id
-    self.item = item
-    self.synonyms = synonyms
+  /// Splits an ID into the amount, if it has one, and the identifier of the item.
+  fileprivate static func parts(of id: String) -> (amount: SpokenAmount?, item: String) {
+    guard let separator = id.firstIndex(of: amountSeparator) else { return (nil, id) }
+    let amount = id[..<separator].split(
+      separator: " ", maxSplits: 1, omittingEmptySubsequences: false)
+    guard amount.count == 2, let number = Double(amount[0]) else { return (nil, id) }
+    let unit = DoseAmount.Unit(rawValue: String(amount[1]))
+    return (SpokenAmount(number, unit: unit), String(id[id.index(after: separator)...]))
   }
 }
 
@@ -151,16 +143,12 @@ extension MigraineStore {
   func siriItems(for identifiers: [String], in kind: ItemKind) -> [SiriItem] {
     let offered = itemSource().offeredItems(kind)
     return identifiers.compactMap { identifier in
-      let (strength, itemIdentifier) = SiriItem.parts(of: identifier)
+      let (amount, itemIdentifier) = SiriItem.parts(of: identifier)
       guard let spoken = SpokenItem(identifier: itemIdentifier) else { return nil }
       let item = offered.first { $0.id == spoken.id }
-      let medication = spoken.id.flatMap { CommonMedication(rawValue: $0.rawValue) }
-      if kind == .medication, let strength, let medication {
-        return SiriItem(medication, strength: strength)
-      }
       return SiriItem(
-        id: identifier, item: SpokenItem(id: spoken.id, name: item?.name ?? spoken.name),
-        synonyms: item?.brandNames ?? [])
+        SpokenItem(id: spoken.id, name: item?.name ?? spoken.name),
+        brandNames: item?.brandNames ?? [], amount: amount, id: identifier)
     }
   }
 
@@ -170,24 +158,30 @@ extension MigraineStore {
     guard !name.allSatisfy(\.isWhitespace) else { return suggestedSiriItems(kind) }
     let source = itemSource()
     let matches = source.items(named: name, in: kind)
-    guard matches.isEmpty else { return matches.map(SiriItem.init) }
-    if kind == .medication, let dose = Self.listedDoses.first(where: { $0.isNamed(name) }) {
-      return [dose]
+    guard matches.isEmpty else { return matches.map { SiriItem($0) } }
+    if kind == .medication, let (amount, name) = SpokenAmount.split(from: name) {
+      let matches = source.items(named: name, in: kind)
+      guard matches.isEmpty else { return matches.map { SiriItem($0, amount: amount) } }
+      // Without a unit, the number may be part of a name the app doesn't know.
+      if amount.unit != nil { return [SiriItem(SpokenItem(name: name), amount: amount)] }
     }
-    let spoken = SpokenItem(name: name)
-    return source.items(startingWith: name, in: kind).map(SiriItem.init)
-      + [SiriItem(id: spoken.identifier, item: spoken, synonyms: [])]
+    return source.items(startingWith: name, in: kind).map { SiriItem($0) }
+      + [SiriItem(SpokenItem(name: name))]
   }
 
   /// Only the built-in items, because Apple says it may collect what App Shortcuts suggest. The
   /// person's own names are found when Siri asks for one, or by searching in Shortcuts.
   func suggestedSiriItems(_ kind: ItemKind) -> [SiriItem] {
-    kind.builtInItems.map(SiriItem.init) + (kind == .medication ? Self.listedDoses : [])
+    kind.builtInItems.map { SiriItem($0) } + (kind == .medication ? Self.listedDoses : [])
   }
 
   private static var listedDoses: [SiriItem] {
     CommonMedication.allCases.flatMap { medication in
-      medication.strengths.map { SiriItem(medication, strength: $0) }
+      // Tablets have one listed strength, and people often take two.
+      let numbers = medication.unit == .tablets ? [1, 2] : medication.strengths
+      return numbers.map {
+        SiriItem(medication.item, amount: SpokenAmount($0, unit: medication.unit))
+      }
     }
   }
 

@@ -8,6 +8,7 @@ enum SiriFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
   case endNotAfterStart
   case endWithoutStart
   case amountNotAboveZero
+  case amountNeedsUnit
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
@@ -16,6 +17,8 @@ enum SiriFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
     case .endNotAfterStart: "The end has to be after the start, so nothing was logged."
     case .endWithoutStart: "A migraine that has ended needs a start too, so nothing was logged."
     case .amountNotAboveZero: "The amount has to be above zero, so nothing was logged."
+    case .amountNeedsUnit:
+      "The medication already has a dose. Set a unit to use another amount. Nothing was logged."
     }
   }
 }

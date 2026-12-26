@@ -87,12 +87,6 @@ extension DoseAmount {
     return count == 1 ? one : "\(count) × \(one)"
   }
 
-  /// The way it's said, such as "50 milligrams".
-  var spelledOutText: String {
-    guard unit == .milligrams else { return text }
-    return total == 1 ? "1 milligram" : "\(total.formatted()) milligrams"
-  }
-
   private static func text(_ value: Double, _ unit: Unit) -> String {
     let number = value.formatted()
     return switch unit {

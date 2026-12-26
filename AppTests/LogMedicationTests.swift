@@ -39,21 +39,67 @@ struct LogMedicationTests {
         == [last, last, DoseAmount(strength: 25, unit: .milligrams)])
   }
 
-  @Test(arguments: [
-    "sumatriptan 50 mg", "Imitrex 50 milligrams", "50mg of sumatriptan",
-  ])
-  func aListedDoseCanBeSaidWithTheMedication(name: String) throws {
-    let store = self.store()
-    let item = try #require(store.siriItems(matching: name, in: .medication).only)
-    #expect(item.item == sumatriptan)
-    #expect(item.amount == DoseAmount(strength: 50, unit: .milligrams))
-    #expect(store.siriItems(for: [item.id], in: .medication) == [item])
+  private func logged(asSaid name: String, to store: MigraineStore) throws -> Treatment? {
+    let found = try #require(store.siriItems(matching: name, in: .medication).only)
+    let saved = try #require(store.siriItems(for: [found.id], in: .medication).only)
+    #expect(saved == found)
+    _ = try SpokenMedication(saved.item, dose: saved.amount, now: now, timeZone: .gmt)
+      .log(in: store)
+    return store.log?.treatments.last
   }
 
-  @Test func aMedicationSaidWithoutADoseHasNone() throws {
-    let item = try #require(store().siriItems(matching: "Imitrex", in: .medication).only)
-    #expect(item.item == sumatriptan)
-    #expect(item.amount == nil)
+  @Test(
+    arguments: [
+      ("sumatriptan 50 mg", .sumatriptan, 50), ("Imitrex 50 milligrams", .sumatriptan, 50),
+      ("50mg of Imitrex", .sumatriptan, 50), ("Sumatriptan 50", .sumatriptan, 50),
+      ("sumatriptan 75 mg", .sumatriptan, 75), ("Nurtec 75 mg", .rimegepant, 75),
+      ("Excedrin 2 tablets", .acetaminophenAspirinCaffeine, 2),
+      ("Imitrex", .sumatriptan, 25), ("DHE 45", .dihydroergotamine, nil),
+    ] as [(String, CommonMedication, Double?)])
+  func aDoseCanBeSaidWithTheMedication(
+    name: String, medication: CommonMedication, total: Double?
+  ) throws {
+    let store = self.store()
+    _ = try say(sumatriptan, 25, hoursAgo: 48, to: store)
+    let treatment = try #require(try logged(asSaid: name, to: store))
+    #expect(treatment.medicationID == medication.id)
+    #expect(treatment.amount?.total == total)
+  }
+
+  @Test func aDoseCanBeSaidWithAMedicationSomeoneAdded() throws {
+    let store = self.store()
+    store.read()
+    let id = try #require(try store.change { $0.addItem(named: "Ginger", to: .medication) })
+    let treatment = try logged(asSaid: "5 mg of ginger", to: store)
+    #expect(treatment?.medicationID == id)
+    #expect(treatment?.amount == DoseAmount(strength: 5, unit: .milligrams))
+  }
+
+  @Test func anUnknownMedicationIsAskedAboutWithoutItsDose() throws {
+    let found = store().siriItems(matching: "Ginger 5 mg", in: .medication)
+    #expect(found.map(\.item) == [SpokenItem(name: "Ginger")])
+    #expect(found.map(\.amount) == [SpokenAmount(5, unit: .milligrams)])
+  }
+
+  @Test func everyDoseSiriIsOfferedIsFoundByEachOfItsNames() {
+    let store = self.store()
+    for item in store.suggestedSiriItems(.medication) where item.amount != nil {
+      for name in [item.title] + item.synonyms {
+        #expect(store.siriItems(matching: name, in: .medication).map(\.id) == [item.id])
+      }
+    }
+  }
+
+  @Test func anAmountSetBesideADoseCountsTabletsOrReplacesIt() throws {
+    func amount(_ amount: Double, _ unit: DoseAmount.Unit?) throws -> SpokenAmount? {
+      try SpokenMedication(
+        sumatriptan, dose: SpokenAmount(50, unit: .milligrams), amount: amount, unit: unit,
+        now: now, timeZone: .gmt
+      ).amount
+    }
+    #expect(try amount(2, .tablets) == SpokenAmount(100, unit: .milligrams))
+    #expect(try amount(25, .milligrams) == SpokenAmount(25, unit: .milligrams))
+    #expect(throws: SiriFailure.amountNeedsUnit) { try amount(2, nil) }
   }
 
   /// Apple allows an app 1,000 phrases, counting each value one can include.

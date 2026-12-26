@@ -176,7 +176,8 @@ extension MigraineLog {
   }
 
   /// The items a spoken name could mean: those with exactly that name or brand name, or else those
-  /// that start with it, such as "Nurtec" for Nurtec ODT.
+  /// that differ only in spaces and punctuation, or else those that start with it, such as "Nurtec"
+  /// for Nurtec ODT.
   public func items(named name: String, in kind: ItemKind) -> [Item] {
     let name = Self.comparable(Self.trimmed(name))
     guard !name.isEmpty else { return [] }
@@ -185,6 +186,10 @@ extension MigraineLog {
     }
     let exact = namesByItem.filter { $0.names.contains(name) }
     guard exact.isEmpty else { return exact.map(\.item) }
+    func plain(_ name: String) -> String { name.filter { $0.isLetter || $0.isNumber } }
+    let plainName = plain(name)
+    let similar = namesByItem.filter { $0.names.contains { plain($0) == plainName } }
+    guard similar.isEmpty || plainName.isEmpty else { return similar.map(\.item) }
     return namesByItem.filter { candidate in
       candidate.names.contains {
         guard $0.hasPrefix(name), let next = $0.dropFirst(name.count).first else { return false }
