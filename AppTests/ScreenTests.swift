@@ -157,21 +157,21 @@ struct ScreenTests {
   }
 }
 
+extension UIView {
+  fileprivate func firstDescendant<View: UIView>(_ type: View.Type) -> View? {
+    for subview in subviews {
+      if let match = subview as? View ?? subview.firstDescendant(type) { return match }
+    }
+    return nil
+  }
+}
+
 extension UIViewController {
   fileprivate func firstDescendant<Controller: UIViewController>(_ type: Controller.Type)
     -> Controller?
   {
     for child in children {
       if let match = child as? Controller ?? child.firstDescendant(type) { return match }
-    }
-    return nil
-  }
-}
-
-extension UIView {
-  fileprivate func firstDescendant<View: UIView>(_ type: View.Type) -> View? {
-    for subview in subviews {
-      if let match = subview as? View ?? subview.firstDescendant(type) { return match }
     }
     return nil
   }
