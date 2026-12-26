@@ -118,15 +118,15 @@ extension MigraineStore {
     }
   }
 
-  /// The items the name means. Without any, the ones containing it, for searching in Shortcuts, and
-  /// the name as it was said.
+  /// The items the name means. Without any, the name as it was said, after the ones starting with
+  /// it for searching in Shortcuts. Siri may ask which one is meant when there are several.
   func siriItems(matching name: String, in kind: ItemKind) -> [SiriItem] {
     guard !name.allSatisfy(\.isWhitespace) else { return suggestedSiriItems(kind) }
     let source = itemSource()
     let matches = source.items(named: name, in: kind)
     guard matches.isEmpty else { return matches.map(SiriItem.init) }
     let spoken = SpokenItem(name: name)
-    return source.offeredItems(kind).matching(name).map(SiriItem.init)
+    return source.items(startingWith: name, in: kind).map(SiriItem.init)
       + [SiriItem(id: spoken.identifier, item: spoken, synonyms: [])]
   }
 

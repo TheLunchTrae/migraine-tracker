@@ -111,19 +111,26 @@ struct SiriEntryTests {
     #expect(waiting.isEmpty)
   }
 
-  @Test func leavingOutACauseLogsTheMigraineAndWhatWaitedForIt() throws {
+  @Test(arguments: [false, true])
+  func leavingOutACauseLogsTheMigraineAndWhatWaitedForIt(wasLocked: Bool) throws {
     let migraine = entry(.migraine(causes: [ginger]))
+    let sumatriptan = SpokenItem(id: CommonMedication.sumatriptan.id, name: "Sumatriptan")
+    let taken = entry(.medication(sumatriptan, time: start.addingTimeInterval(600)))
     let end = entry(.endMigraine(at: start.addingTimeInterval(3600)))
-    let locked = store(isLocked: true)
-    _ = try locked.add(migraine)
-    _ = try locked.add(end)
+    let earlier = Migraine(start: start.addingTimeInterval(-86400), timeZone: .gmt)
     let store = self.store()
+    store.read()
+    try store.change { $0.save(earlier) }
+    let hearing = wasLocked ? self.store(isLocked: true) : store
+    for entry in [migraine, taken, end] { #expect(try hearing.add(entry) == .waiting) }
     store.read()
     #expect(store.problems.map(\.id) == [migraine.id])
 
     try store.leaveOut(try #require(store.problems.first))
-    let saved = try #require(store.log?.migraines.first)
+    let saved = try #require(store.log?.migraines.first { $0.id == migraine.id })
     #expect(saved.causeIDs.isEmpty)
+    #expect(saved.doses.map(\.id) == [taken.id])
+    #expect(store.log?.migraines.first { $0.id == earlier.id }?.end == nil)
     #expect(saved.end == start.addingTimeInterval(3600))
     #expect(store.problems.isEmpty)
     #expect(waiting.isEmpty)
@@ -146,6 +153,12 @@ struct SiriEntryTests {
     let id = try #require(try unlocked.change { $0.addItem(named: "Ginger", to: .medication) })
     let known = SpokenItem(id: id, name: "Ginger")
     #expect(unlocked.siriItems(matching: "ginger", in: .medication).map(\.item) == [known])
+    #expect(
+      unlocked.siriItems(matching: "triptan", in: .medication).map(\.item)
+        == [SpokenItem(name: "triptan")])
+    #expect(
+      unlocked.siriItems(matching: "gin", in: .medication).map(\.item)
+        == [known, SpokenItem(name: "gin")])
     try unlocked.change {
       $0.listsOnlyChosenMedications = true
       $0.chosenMedicationIDs = [CommonMedication.sumatriptan.id]

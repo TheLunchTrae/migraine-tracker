@@ -80,6 +80,16 @@ private func problem(adding entry: SpokenEntry, to log: MigraineLog) -> SpokenEn
   #expect(log.migraines.count { $0.end == nil } == 2)
 }
 
+@Test func twoMigrainesCanEndInTheSameMinute() throws {
+  var log = MigraineLog()
+  log.save(Migraine(start: start, timeZone: .gmt))
+  log.save(Migraine(start: start.addingTimeInterval(hour), timeZone: .gmt))
+  let end = start.addingTimeInterval(hour * 2)
+  try log.add(entry(.endMigraine(at: end)))
+  try log.add(entry(.endMigraine(at: end.addingTimeInterval(20))))
+  #expect(log.migraines.map(\.end) == [end, end])
+}
+
 @Test func endingAMigraineNeedsOneThatIsGoing() {
   var log = MigraineLog()
   log.save(Migraine(start: start, end: start.addingTimeInterval(hour), timeZone: .gmt))
@@ -266,6 +276,18 @@ func aSpokenNameMatchesWholeNamesOnly(name: String, medications: [CommonMedicati
   #expect(saved.painLevel == 6)
   #expect(saved.end == start.addingTimeInterval(hour * 2))
   #expect(saved.doses.map(\.id) == [edited.doses[0].id, taken.id])
+}
+
+@Test func movingTheStartPastTheEndSiriLoggedKeepsTheMigraineGoing() throws {
+  var log = MigraineLog()
+  log.save(Migraine(start: start, timeZone: .gmt))
+  let original = log.migraines[0]
+  var edited = original
+  edited.start = start.addingTimeInterval(hour * 2)
+  try log.add(entry(.endMigraine(at: start.addingTimeInterval(hour))))
+  log.save(edited, editedFrom: original)
+  #expect(log.migraines[0].start == edited.start)
+  #expect(log.migraines[0].end == nil)
 }
 
 @Test func aMedicationThatIsNotListedCanStillBeNamed() throws {
