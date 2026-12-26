@@ -2,6 +2,8 @@ import MigraineTrackerCore
 import SwiftUI
 
 struct SettingsView: View {
+  var testBuild = TestBuildIdentity(infoDictionary: Bundle.main.infoDictionary ?? [:])
+
   @Environment(MigraineStore.self) private var store
   @State private var saveFailed = false
 
@@ -34,6 +36,14 @@ struct SettingsView: View {
           Text(
             "Medications you added are always shown. Migraines and treatments you already logged don’t change."
           )
+        }
+      }
+      if let testBuild {
+        Section("Test Build") {
+          LabeledContent("Version", value: testBuild.versionAndBuild)
+          Link(destination: testBuild.commitURL) {
+            LabeledContent("Commit", value: testBuild.shortCommit)
+          }
         }
       }
     }
