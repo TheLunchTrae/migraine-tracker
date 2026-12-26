@@ -1,0 +1,151 @@
+import Foundation
+
+public struct MigraineLog: Codable, Equatable, Sendable {
+  public private(set) var migraines: [Migraine] = []
+  public private(set) var treatments: [Treatment] = []
+  private var customCauses: [CustomItem] = []
+  private var medications: [CustomItem] = []
+
+  public init() {}
+
+  public func days(now: Date) -> Set<CalendarDay> {
+    Set(migraines.flatMap { $0.days(now: now) })
+  }
+
+  public func migraines(on day: CalendarDay, now: Date) -> [Migraine] {
+    migraines.filter { $0.days(now: now).contains(day) }.sorted { $0.start < $1.start }
+  }
+
+  /// Adds the migraine, or replaces the one with its ID.
+  public mutating func save(_ migraine: Migraine) {
+    var saved = migraine.wholeMinutes
+    saved.causeIDs = saved.causeIDs.filter { item($0, in: .cause) != nil }
+    saved.doses = saved.doses.filter { item($0.medicationID, in: .medication) != nil }
+    if let index = migraines.firstIndex(where: { $0.id == saved.id }) {
+      migraines[index] = saved
+    } else {
+      migraines.append(saved)
+    }
+    forgetUnusedHiddenItems()
+  }
+
+  public mutating func deleteMigraine(_ id: Migraine.ID) {
+    migraines.removeAll { $0.id == id }
+    forgetUnusedHiddenItems()
+  }
+
+  public var treatmentDays: Set<CalendarDay> {
+    Set(treatments.map(\.day))
+  }
+
+  public func treatments(on day: CalendarDay) -> [Treatment] {
+    treatments.filter { $0.day == day }
+  }
+
+  /// Does nothing when the medication is already logged for the day.
+  public mutating func logTreatment(_ medicationID: ItemID, on day: CalendarDay) {
+    guard item(medicationID, in: .medication) != nil,
+      !treatments(on: day).contains(where: { $0.medicationID == medicationID })
+    else { return }
+    treatments.append(Treatment(medicationID: medicationID, day: day))
+  }
+
+  public mutating func setAmount(_ amount: DoseAmount?, ofTreatment id: Treatment.ID) {
+    guard let index = treatments.firstIndex(where: { $0.id == id }) else { return }
+    treatments[index].amount = amount
+  }
+
+  public mutating func deleteTreatment(_ id: Treatment.ID) {
+    treatments.removeAll { $0.id == id }
+    forgetUnusedHiddenItems()
+  }
+
+  /// The items someone added themselves, with removed ones only if they are in `selected`.
+  public func customItems(_ kind: ItemKind, including selected: Set<ItemID>) -> [Item] {
+    sorted(self[kind].filter { !$0.isHidden || selected.contains($0.id) }.map(\.item))
+  }
+
+  public func items(_ ids: Set<ItemID>, in kind: ItemKind) -> [Item] {
+    sorted(ids.compactMap { item($0, in: kind) })
+  }
+
+  /// Returns the existing item when one already has the name, so that its history isn't split.
+  /// Returns nil for a blank name.
+  public mutating func addItem(named name: String, to kind: ItemKind) -> ItemID? {
+    let name = Self.trimmed(name)
+    guard !name.isEmpty else { return nil }
+    if let existing = itemID(named: name, in: kind) {
+      if let index = self[kind].firstIndex(where: { $0.id == existing }) {
+        self[kind][index].isHidden = false
+      }
+      return existing
+    }
+    let id = ItemID(rawValue: "custom-" + UUID().uuidString)
+    self[kind].append(CustomItem(id: id, name: name))
+    return id
+  }
+
+  /// Returns false, changing nothing, when the name is blank or another item has it.
+  public mutating func renameItem(_ id: ItemID, to name: String, in kind: ItemKind) -> Bool {
+    let name = Self.trimmed(name)
+    guard !name.isEmpty, let index = self[kind].firstIndex(where: { $0.id == id }),
+      [nil, id].contains(itemID(named: name, in: kind))
+    else { return false }
+    self[kind][index].name = name
+    return true
+  }
+
+  /// Stops offering an item. Migraines that already have it keep it.
+  public mutating func removeItem(_ id: ItemID, from kind: ItemKind) {
+    guard let index = self[kind].firstIndex(where: { $0.id == id }) else { return }
+    self[kind][index].isHidden = true
+    forgetUnusedHiddenItems()
+  }
+
+  private mutating func forgetUnusedHiddenItems() {
+    let used = Set(
+      migraines.flatMap { Array($0.causeIDs) + $0.doses.map(\.medicationID) }
+        + treatments.map(\.medicationID))
+    customCauses.removeAll { $0.isHidden && !used.contains($0.id) }
+    medications.removeAll { $0.isHidden && !used.contains($0.id) }
+  }
+
+  private subscript(kind: ItemKind) -> [CustomItem] {
+    get {
+      switch kind {
+      case .cause: customCauses
+      case .medication: medications
+      }
+    }
+    set {
+      switch kind {
+      case .cause: customCauses = newValue
+      case .medication: medications = newValue
+      }
+    }
+  }
+
+  private func everyItem(in kind: ItemKind) -> [Item] {
+    kind.builtInItems + self[kind].map(\.item)
+  }
+
+  private func item(_ id: ItemID, in kind: ItemKind) -> Item? {
+    everyItem(in: kind).first { $0.id == id }
+  }
+
+  private func itemID(named name: String, in kind: ItemKind) -> ItemID? {
+    everyItem(in: kind).first { Self.comparable($0.name) == Self.comparable(name) }?.id
+  }
+
+  private func sorted(_ items: [Item]) -> [Item] {
+    items.sorted { Self.comparable($0.name) < Self.comparable($1.name) }
+  }
+
+  private static func trimmed(_ name: String) -> String {
+    name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  }
+
+  private static func comparable(_ name: String) -> String {
+    name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+  }
+}

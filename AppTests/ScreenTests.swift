@@ -1,0 +1,112 @@
+import MigraineTrackerCore
+import SwiftUI
+import Testing
+import UIKit
+
+@testable import MigraineTracker
+
+@MainActor
+struct ScreenTests {
+  @Test func theCalendarMarksDaysWithMigrainesAndFitsTheList() async throws {
+    let store = try storeWithSamples()
+    let window = try await show(LogView().environment(store))
+    let calendar = try #require(window.firstDescendant(UICalendarView.self))
+    #expect(calendar.bounds.height > 250)
+
+    let day = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: .now)
+    #expect(calendar.delegate?.calendarView?(calendar, decorationFor: day) != nil)
+    let treatmentDay = try #require(store.log?.treatments.last?.day)
+    let treatmentComponents = DateComponents(
+      year: treatmentDay.year, month: treatmentDay.month, day: treatmentDay.day)
+    #expect(calendar.delegate?.calendarView?(calendar, decorationFor: treatmentComponents) != nil)
+    let distantDay = DateComponents(year: 2001, month: 1, day: 1)
+    #expect(calendar.delegate?.calendarView?(calendar, decorationFor: distantDay) == nil)
+  }
+
+  @Test func theCalendarFollowsTheTimeZoneBackADay() async throws {
+    func calendar(day: Int, in timeZone: String) throws -> MonthCalendar {
+      let today = CalendarDay(year: 2026, month: 12, day: day)
+      return MonthCalendar(
+        migraineDays: [], treatmentDays: [], today: today,
+        timeZone: try #require(TimeZone(identifier: timeZone)),
+        selectedDay: .constant(today))
+    }
+    let window = try await show(calendar(day: 12, in: "America/New_York"))
+    let host = try #require(window.rootViewController as? UIHostingController<MonthCalendar>)
+    host.rootView = try calendar(day: 11, in: "America/Los_Angeles")
+    try await Task.sleep(for: .seconds(1))
+
+    let view = try #require(window.firstDescendant(UICalendarView.self))
+    #expect(view.calendar.timeZone.identifier == "America/Los_Angeles")
+    let selection = view.selectionBehavior as? UICalendarSelectionSingleDate
+    #expect(selection?.selectedDate?.day == 11)
+    let lastDay = view.calendar.dateComponents([.month, .day], from: view.availableDateRange.end)
+    #expect(lastDay == DateComponents(month: 12, day: 11))
+  }
+
+  @Test func migrainesAndTreatmentsLookDifferentOnTheCalendar() async throws {
+    let marked: Set = [CalendarDay(year: 2026, month: 12, day: 10)]
+    func picture(migraineDays: Set<CalendarDay>, treatmentDays: Set<CalendarDay>) async throws
+      -> Data?
+    {
+      let window = try await show(
+        MonthCalendar(
+          migraineDays: migraineDays, treatmentDays: treatmentDays,
+          today: CalendarDay(year: 2026, month: 12, day: 12), timeZone: .gmt,
+          selectedDay: .constant(CalendarDay(year: 2026, month: 12, day: 12))))
+      return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+      }.pngData()
+    }
+    let unmarked = try await picture(migraineDays: [], treatmentDays: [])
+    #expect(try await picture(migraineDays: [], treatmentDays: []) == unmarked)
+    let pictures = [
+      unmarked,
+      try await picture(migraineDays: marked, treatmentDays: []),
+      try await picture(migraineDays: [], treatmentDays: marked),
+      try await picture(migraineDays: marked, treatmentDays: marked),
+    ]
+    #expect(Set(pictures).count == pictures.count)
+  }
+
+  private func storeWithSamples() throws -> MigraineStore {
+    let store = MigraineStore(
+      file: MigraineLogFile(
+        url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).json")))
+    store.read()
+    try store.change { log in
+      let wine = log.addItem(named: "Red Wine", to: .cause)
+      let ibuprofen = log.addItem(named: "Ibuprofen", to: .medication)
+      log.save(
+        Migraine(
+          start: .now.addingTimeInterval(-90000), timeZone: .current, painLevel: 7,
+          causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self)),
+          doses: [ibuprofen].compactMap(\.self).map { Dose(medicationID: $0, time: .now) }))
+      for daysAgo in [1, 3] {
+        log.logTreatment(
+          CommonMedication.eptinezumab.id,
+          on: CalendarDay(.now.addingTimeInterval(-86400 * Double(daysAgo)), in: .current))
+      }
+    }
+    return store
+  }
+
+  private func show(_ view: some View) async throws -> UIWindow {
+    let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+    let window = UIWindow(windowScene: scene)
+    window.rootViewController = UIHostingController(rootView: view)
+    window.makeKeyAndVisible()
+    try await Task.sleep(for: .seconds(2))
+    window.layoutIfNeeded()
+    return window
+  }
+}
+
+extension UIView {
+  fileprivate func firstDescendant<View: UIView>(_ type: View.Type) -> View? {
+    for subview in subviews {
+      if let match = subview as? View ?? subview.firstDescendant(type) { return match }
+    }
+    return nil
+  }
+}

@@ -1,0 +1,275 @@
+import MigraineTrackerCore
+import SwiftUI
+
+struct CausePicker: View {
+  @Binding var selection: Set<ItemID>
+
+  var body: some View {
+    ItemPicker(kind: .cause, inUse: selection) {
+      selection.formSymmetricDifference([$0])
+    } onAdd: {
+      selection.insert($0)
+    }
+  }
+}
+
+/// Closes once a medication is chosen.
+struct MedicationPicker: View {
+  let inUse: Set<ItemID>
+  let onChoose: (ItemID) -> Void
+
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    ItemPicker(kind: .medication, inUse: inUse, onTap: choose, onAdd: choose)
+  }
+
+  private func choose(_ id: ItemID) {
+    onChoose(id)
+    dismiss()
+  }
+}
+
+/// Logs the medication chosen for a day, without a migraine.
+struct TreatmentPicker: View {
+  let day: CalendarDay
+
+  @Environment(MigraineStore.self) private var store
+  @Environment(\.dismiss) private var dismiss
+  @State private var saveFailed = false
+
+  var body: some View {
+    NavigationStack {
+      ItemPicker(
+        kind: .medication, inUse: [],
+        medicationGroups: [.preventive, .triptan, .analgesic, .otherAcute],
+        onTap: log, onAdd: log
+      )
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+      }
+    }
+    .saveFailureAlert(isPresented: $saveFailed)
+  }
+
+  private func log(_ id: ItemID) {
+    do {
+      try store.change { $0.logTreatment(id, on: day) }
+      dismiss()
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
+private struct ItemPicker: View {
+  let kind: ItemKind
+  /// The items the migraine being edited has. They can't be removed until it no longer does.
+  let inUse: Set<ItemID>
+  var medicationGroups = CommonMedication.Group.allCases
+  let onTap: (ItemID) -> Void
+  let onAdd: (ItemID) -> Void
+
+  @Environment(MigraineStore.self) private var store
+  @State private var isAdding = false
+  @State private var addedID: ItemID?
+  @State private var renamedItem: Item?
+  @State private var saveFailed = false
+
+  var body: some View {
+    List {
+      if let log = store.log {
+        Section(kind.customTitle) {
+          ForEach(log.customItems(kind, including: inUse)) { item in
+            row(item)
+              .swipeActions {
+                if !inUse.contains(item.id) {
+                  Button("Remove", role: .destructive) { remove(item) }
+                }
+                Button("Rename") { renamedItem = item }
+              }
+          }
+          Button(kind.addTitle, systemImage: "plus") { isAdding = true }
+        }
+        switch kind {
+        case .cause:
+          Section("Common Causes") {
+            ForEach(kind.builtInItems, content: row)
+          }
+        case .medication:
+          ForEach(medicationGroups, id: \.self) { group in
+            Section(group.title) {
+              ForEach(group.items, content: row)
+            }
+          }
+        }
+      }
+    }
+    .navigationTitle(kind.title)
+    .sheet(isPresented: $isAdding, onDismiss: useAddedItem) {
+      ItemNameForm(kind: kind, item: nil) { addedID = $0 }
+    }
+    .sheet(item: $renamedItem) { ItemNameForm(kind: kind, item: $0) { _ in } }
+    .saveFailureAlert(isPresented: $saveFailed)
+  }
+
+  private func row(_ item: Item) -> some View {
+    let isSelected = kind == .cause && inUse.contains(item.id)
+    return Button {
+      onTap(item.id)
+    } label: {
+      HStack {
+        Text(item.name)
+        Spacer()
+        if isSelected {
+          Image(systemName: "checkmark")
+            .foregroundStyle(.tint)
+            .accessibilityHidden(true)
+        }
+      }
+      .contentShape(.rect)
+    }
+    .foregroundStyle(.primary)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private func useAddedItem() {
+    if let addedID { onAdd(addedID) }
+    addedID = nil
+  }
+
+  private func remove(_ item: Item) {
+    do {
+      try store.change { $0.removeItem(item.id, from: kind) }
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
+private struct ItemNameForm: View {
+  let kind: ItemKind
+  let item: Item?
+  let onSave: (ItemID) -> Void
+
+  @Environment(MigraineStore.self) private var store
+  @Environment(\.dismiss) private var dismiss
+  @FocusState private var isFocused: Bool
+  @State private var name: String
+  @State private var saveFailed = false
+
+  init(kind: ItemKind, item: Item?, onSave: @escaping (ItemID) -> Void) {
+    self.kind = kind
+    self.item = item
+    self.onSave = onSave
+    _name = State(initialValue: item?.name ?? "")
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          TextField("Name", text: $name)
+            .textInputAutocapitalization(.words)
+            .submitLabel(.done)
+            .focused($isFocused)
+            .onSubmit(save)
+        } footer: {
+          if isTaken {
+            Text(kind.nameTakenMessage)
+          }
+        }
+      }
+      .navigationTitle(item == nil ? kind.addTitle : kind.renameTitle)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save", action: save)
+            .disabled(isBlank || isTaken)
+        }
+      }
+    }
+    .presentationDetents([.medium])
+    .onAppear { isFocused = true }
+    .saveFailureAlert(isPresented: $saveFailed)
+  }
+
+  private var isBlank: Bool {
+    name.allSatisfy(\.isWhitespace)
+  }
+
+  private var isTaken: Bool {
+    guard let item, !isBlank, var log = store.log else { return false }
+    return !log.renameItem(item.id, to: name, in: kind)
+  }
+
+  private func save() {
+    guard !isBlank, !isTaken else { return }
+    do {
+      let saved = try store.change { log in
+        guard let item else { return log.addItem(named: name, to: kind) }
+        return log.renameItem(item.id, to: name, in: kind) ? item.id : nil
+      }
+      if let saved { onSave(saved) }
+      dismiss()
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
+extension CommonMedication.Group {
+  fileprivate var title: String {
+    switch self {
+    case .triptan: "Triptans"
+    case .analgesic: "Pain Relievers"
+    case .otherAcute: "Other Migraine Medicines"
+    case .preventive: "Preventives"
+    }
+  }
+}
+
+extension ItemKind {
+  fileprivate var title: String {
+    switch self {
+    case .cause: "Causes"
+    case .medication: "Medication"
+    }
+  }
+
+  fileprivate var customTitle: String {
+    switch self {
+    case .cause: "Your Causes"
+    case .medication: "Your Medications"
+    }
+  }
+
+  fileprivate var addTitle: String {
+    switch self {
+    case .cause: "Add Cause"
+    case .medication: "Add Medication"
+    }
+  }
+
+  fileprivate var renameTitle: String {
+    switch self {
+    case .cause: "Rename Cause"
+    case .medication: "Rename Medication"
+    }
+  }
+
+  fileprivate var nameTakenMessage: String {
+    switch self {
+    case .cause:
+      "A cause already has this name. If you removed it, you can add it again."
+    case .medication:
+      "A medication already has this name. If you removed it, you can add it again."
+    }
+  }
+}

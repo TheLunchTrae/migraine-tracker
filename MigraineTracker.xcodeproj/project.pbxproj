@@ -10,6 +10,7 @@
 		A00000000000000000000015 /* MigraineTrackerCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000016 /* MigraineTrackerCore */; };
 		A00000000000000000000008 /* MigraineTrackerWidgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A00000000000000000000021 /* MigraineTrackerWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A00000000000000000000025 /* MigraineTrackerCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000026 /* MigraineTrackerCore */; };
+		A00000000000000000000035 /* MigraineTrackerCore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000036 /* MigraineTrackerCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -129,6 +130,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A00000000000000000000035 /* MigraineTrackerCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -224,6 +226,7 @@
 			);
 			name = MigraineTrackerTests;
 			packageProductDependencies = (
+				A00000000000000000000036 /* MigraineTrackerCore */,
 			);
 			productName = MigraineTrackerTests;
 			productReference = A00000000000000000000031 /* MigraineTrackerTests.xctest */;
@@ -504,6 +507,11 @@
 			productName = MigraineTrackerCore;
 		};
 		A00000000000000000000026 /* MigraineTrackerCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000004 /* XCLocalSwiftPackageReference "." */;
+			productName = MigraineTrackerCore;
+		};
+		A00000000000000000000036 /* MigraineTrackerCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A00000000000000000000004 /* XCLocalSwiftPackageReference "." */;
 			productName = MigraineTrackerCore;
