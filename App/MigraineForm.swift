@@ -1,0 +1,119 @@
+import MigraineTrackerCore
+import SwiftUI
+
+struct MigraineForm: View {
+  private let original: Migraine
+
+  @Environment(MigraineStore.self) private var store
+  @Environment(\.dismiss) private var dismiss
+  @State private var migraine: Migraine
+  @State private var now = Date.now
+  @State private var isConfirmingDeletion = false
+  @State private var saveFailed = false
+
+  init(migraine: Migraine) {
+    original = migraine
+    _migraine = State(initialValue: migraine)
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        times
+        Section {
+          NavigationLink {
+            CausePicker(selection: $migraine.causeIDs)
+          } label: {
+            LabeledContent("Causes", value: causeNames)
+          }
+        }
+        if !isNew {
+          Section {
+            Button("Delete Migraine", role: .destructive) { isConfirmingDeletion = true }
+              .confirmationDialog(
+                "Delete this migraine?", isPresented: $isConfirmingDeletion,
+                titleVisibility: .visible
+              ) {
+                Button("Delete Migraine", role: .destructive) {
+                  saveAndDismiss { $0.deleteMigraine(migraine.id) }
+                }
+              }
+          }
+        }
+      }
+      .navigationTitle(isNew ? "New Migraine" : "Edit Migraine")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Save") { saveAndDismiss { $0.save(migraine) } }
+            .disabled(!migraine.hasValidTimes)
+        }
+      }
+    }
+    .interactiveDismissDisabled(migraine != original)
+    .saveFailureAlert(isPresented: $saveFailed)
+  }
+
+  private var times: some View {
+    Section {
+      DatePicker("Start", selection: $migraine.start, in: ...max(now, migraine.start))
+      Toggle("Still Going", isOn: isStillGoing)
+      if let end = Binding($migraine.end) {
+        DatePicker("End", selection: end, in: ...max(now, end.wrappedValue))
+      }
+    } footer: {
+      if !migraine.hasValidTimes {
+        Text("The end has to be after the start.")
+      } else if migraine.timeZone.secondsFromGMT(for: migraine.start)
+        != TimeZone.current.secondsFromGMT(for: migraine.start)
+      {
+        Text("Times are in \(timeZoneName), where you logged this migraine.")
+      }
+    }
+    .environment(\.timeZone, migraine.timeZone)
+  }
+
+  private var isStillGoing: Binding<Bool> {
+    Binding {
+      migraine.end == nil
+    } set: { isStillGoing in
+      now = .now
+      migraine.end = isStillGoing ? nil : now
+    }
+  }
+
+  private var isNew: Bool {
+    store.log?.migraines.contains { $0.id == original.id } != true
+  }
+
+  private var causeNames: String {
+    let names = store.log?.causes(migraine.causeIDs).map(\.name) ?? []
+    return names.isEmpty ? "None" : names.formatted(.list(type: .and))
+  }
+
+  private var timeZoneName: String {
+    migraine.timeZone.localizedName(for: .generic, locale: .current)
+      ?? migraine.timeZoneIdentifier
+  }
+
+  private func saveAndDismiss(_ change: (inout MigraineLog) -> Void) {
+    do {
+      try store.change(change)
+      dismiss()
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
+extension View {
+  func saveFailureAlert(isPresented: Binding<Bool>) -> some View {
+    alert("Couldn’t Save", isPresented: isPresented) {
+    } message: {
+      Text("Nothing was changed. Try again.")
+    }
+  }
+}

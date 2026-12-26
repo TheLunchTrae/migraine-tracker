@@ -1,0 +1,59 @@
+import Foundation
+
+public struct Migraine: Identifiable, Codable, Equatable, Sendable {
+  public let id: UUID
+  public var start: Date
+  /// Nil while the migraine is still going.
+  public var end: Date?
+  /// Where the migraine was logged. Its days and times stay the same after traveling.
+  public let timeZoneIdentifier: String
+  public var causeIDs: Set<CauseID>
+
+  public init(
+    id: UUID = UUID(), start: Date, end: Date? = nil, timeZone: TimeZone,
+    causeIDs: Set<CauseID> = []
+  ) {
+    self.id = id
+    self.start = start
+    self.end = end
+    self.timeZoneIdentifier = timeZone.identifier
+    self.causeIDs = causeIDs
+  }
+
+  /// A starting point for logging a migraine on a day: still going if the day is today, and an
+  /// hour long otherwise.
+  public init(on day: CalendarDay, now: Date, timeZone: TimeZone) {
+    let isToday = day == CalendarDay(now, in: timeZone)
+    let start = day.date(atTimeOf: now, in: timeZone)
+    self.init(
+      start: isToday ? now : start, end: isToday ? nil : start.addingTimeInterval(3600),
+      timeZone: timeZone)
+  }
+
+  public var timeZone: TimeZone { TimeZone(identifier: timeZoneIdentifier) ?? .gmt }
+
+  public var hasValidTimes: Bool {
+    guard let end = wholeMinutes.end else { return true }
+    return wholeMinutes.start < end
+  }
+
+  /// The days the migraine touched. One that ends exactly at midnight doesn't touch the next day.
+  public func days(now: Date) -> [CalendarDay] {
+    let lastMoment = end.map { $0.addingTimeInterval(-1) } ?? now
+    return CalendarDay.days(
+      from: CalendarDay(start, in: timeZone), through: CalendarDay(lastMoment, in: timeZone))
+  }
+
+  var wholeMinutes: Self {
+    var migraine = self
+    migraine.start = start.wholeMinute
+    migraine.end = end?.wholeMinute
+    return migraine
+  }
+}
+
+extension Date {
+  fileprivate var wholeMinute: Date {
+    Date(timeIntervalSince1970: (timeIntervalSince1970 / 60).rounded(.down) * 60)
+  }
+}

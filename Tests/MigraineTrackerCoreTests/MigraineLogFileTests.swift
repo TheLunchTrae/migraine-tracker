@@ -1,0 +1,59 @@
+import Foundation
+import MigraineTrackerCore
+import Testing
+
+private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  defer { try? FileManager.default.removeItem(at: folder) }
+  try body(MigraineLogFile(url: folder.appending(path: "Log/MigraineLog.json")))
+}
+
+@Test func aSavedLogReadsBackTheSame() throws {
+  try withFile { file in
+    #expect(try file.read() == MigraineLog())
+    var log = MigraineLog()
+    let used = try add("Red Wine", to: &log)
+    log.save(Migraine(start: .now, timeZone: .gmt, causeIDs: [used, CommonCause.stress.id]))
+    log.save(
+      Migraine(start: .now.addingTimeInterval(-7200.5), end: .now, timeZone: .gmt))
+    log.removeCause(used)
+    try file.write(log)
+    #expect(try file.read() == log)
+  }
+}
+
+/// A log written by version 1 of the file, which every later version has to read.
+@Test func theFirstVersionOfTheFileStillReads() throws {
+  try withFile { file in
+    let saved = """
+      {"version":1,"log":{"migraines":[{"id":"5E0F4A52-6E0B-4B0E-9C63-0C7F4B0E1A11",\
+      "start":"2026-12-10T20:00:00Z","end":"2026-12-10T22:00:00Z",\
+      "timeZoneIdentifier":"America/New_York","causeIDs":["poor-sleep","custom-1"]}],\
+      "customCauses":[{"id":"custom-1","name":"Red Wine","isHidden":true}]}}
+      """
+    try file.write(MigraineLog())
+    try Data(saved.utf8).write(to: file.url)
+    let log = try file.read()
+    let migraine = try #require(log.migraines.first)
+    #expect(migraine.end == migraine.start.addingTimeInterval(7200))
+    #expect(migraine.timeZone.identifier == "America/New_York")
+    #expect(log.causes(migraine.causeIDs).map(\.name) == ["Poor Sleep", "Red Wine"])
+  }
+}
+
+@Test(arguments: ["", "not a log", #"{"version":1}"#])
+func aDamagedFileFailsToRead(contents: String) throws {
+  try withFile { file in
+    try file.write(MigraineLog())
+    try Data(contents.utf8).write(to: file.url)
+    #expect(throws: (any Error).self) { try file.read() }
+  }
+}
+
+@Test func aFileFromANewerVersionFailsToRead() throws {
+  try withFile { file in
+    try file.write(MigraineLog())
+    try Data(#"{"version":2,"entries":[]}"#.utf8).write(to: file.url)
+    #expect(throws: MigraineLogFile.Failure.savedByNewerVersion) { try file.read() }
+  }
+}
