@@ -147,11 +147,19 @@ private struct ItemPicker: View {
 
   private func row(_ item: Item) -> some View {
     let isSelected = kind == .cause && inUse.contains(item.id)
+    let matchedBrandName = item.brandName(matching: search)
     return Button {
       onTap(item.id)
     } label: {
       HStack {
-        Text(item.name)
+        VStack(alignment: .leading) {
+          Text(item.name)
+          if let matchedBrandName {
+            Text(matchedBrandName)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        }
         Spacer()
         if isSelected {
           Image(systemName: "checkmark")
