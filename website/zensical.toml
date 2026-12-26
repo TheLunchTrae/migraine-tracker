@@ -13,6 +13,7 @@ extra_css = ["stylesheets/brand.css"]
 
 [project.theme]
 font = false
+favicon = "images/favicon.png"
 icon.repo = "fontawesome/brands/github"
 features = [
   # Instant navigation reads the sitemap, which needs site_url.
