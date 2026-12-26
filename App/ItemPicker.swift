@@ -84,7 +84,7 @@ private struct ItemPicker: View {
     List {
       if let log = store.log {
         let customItems = log.customItems(kind, including: inUse).matching(search)
-        let builtInSections = matchingBuiltInSections
+        let builtInSections = matchingBuiltInSections(log)
         if !isSearching || !customItems.isEmpty {
           Section(kind.customTitle) {
             ForEach(customItems) { item in
@@ -98,6 +98,9 @@ private struct ItemPicker: View {
             }
             if !isSearching { addButton }
           }
+        }
+        if kind == .medication, !isSearching {
+          medicationsToShow(log, isEmpty: builtInSections.isEmpty)
         }
         ForEach(builtInSections) { section in
           Section(section.title) {
@@ -133,44 +136,44 @@ private struct ItemPicker: View {
     Button(kind.addTitle, systemImage: "plus") { isAdding = true }
   }
 
-  private var matchingBuiltInSections: [BuiltInSection] {
+  private func matchingBuiltInSections(_ log: MigraineLog) -> [BuiltInSection] {
     let sections =
       switch kind {
-      case .cause: [BuiltInSection(title: "Common Causes", items: kind.builtInItems)]
-      case .medication: medicationGroups.map { BuiltInSection(title: $0.title, items: $0.items) }
+      case .cause:
+        [BuiltInSection(title: "Common Causes", items: kind.builtInItems.matching(search))]
+      case .medication:
+        medicationGroups.map {
+          BuiltInSection(
+            title: $0.title, items: log.medications(in: $0, including: inUse, matching: search))
+        }
       }
-    return
-      sections
-      .map { BuiltInSection(title: $0.title, items: $0.items.matching(search)) }
-      .filter { !$0.items.isEmpty }
+    return sections.filter { !$0.items.isEmpty }
+  }
+
+  private func medicationsToShow(_ log: MigraineLog, isEmpty: Bool) -> some View {
+    Section {
+      NavigationLink("Choose Medications to Show") { SettingsView() }
+    } footer: {
+      Text(medicationsToShowHint(log, isEmpty: isEmpty))
+    }
+  }
+
+  private func medicationsToShowHint(_ log: MigraineLog, isEmpty: Bool) -> String {
+    if !log.listsOnlyChosenMedications {
+      "You can shorten this list to the medications you take."
+    } else if isEmpty {
+      "You haven’t chosen any yet. You can still search for any medication."
+    } else {
+      "Search to find medications that aren’t shown."
+    }
   }
 
   private func row(_ item: Item) -> some View {
-    let isSelected = kind == .cause && inUse.contains(item.id)
-    let matchedBrandName = item.brandName(matching: search)
-    return Button {
+    ItemRow(
+      item: item, search: search, isSelected: kind == .cause && inUse.contains(item.id)
+    ) {
       onTap(item.id)
-    } label: {
-      HStack {
-        VStack(alignment: .leading) {
-          Text(item.name)
-          if let matchedBrandName {
-            Text(matchedBrandName)
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-          }
-        }
-        Spacer()
-        if isSelected {
-          Image(systemName: "checkmark")
-            .foregroundStyle(.tint)
-            .accessibilityHidden(true)
-        }
-      }
-      .contentShape(.rect)
     }
-    .foregroundStyle(.primary)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   private func useAddedItem() {
@@ -187,6 +190,37 @@ private struct ItemPicker: View {
     } catch {
       saveFailed = true
     }
+  }
+}
+
+struct ItemRow: View {
+  let item: Item
+  let search: String
+  let isSelected: Bool
+  let onTap: () -> Void
+
+  var body: some View {
+    Button(action: onTap) {
+      HStack {
+        VStack(alignment: .leading) {
+          Text(item.name)
+          if let matchedBrandName = item.brandName(matching: search) {
+            Text(matchedBrandName)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        }
+        Spacer()
+        if isSelected {
+          Image(systemName: "checkmark")
+            .foregroundStyle(.tint)
+            .accessibilityHidden(true)
+        }
+      }
+      .contentShape(.rect)
+    }
+    .foregroundStyle(.primary)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }
 
