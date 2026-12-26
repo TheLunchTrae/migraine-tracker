@@ -78,6 +78,11 @@ final class MigraineStore {
   /// Throws only when neither worked.
   func add(_ entry: SpokenEntry) throws -> Outcome {
     guard var changed = readableLog() else { return try wait(entry) }
+    if mayBelongToWaitingMigraine(entry) {
+      let outcome = try wait(entry)
+      read()
+      return outcome
+    }
     let added: AddedEntry
     do {
       added = try changed.add(entry)
@@ -125,6 +130,14 @@ final class MigraineStore {
   private func answer(_ entry: SpokenEntry) throws {
     _ = try wait(entry)
     read()
+  }
+
+  /// Whether an ending or a medication could be for a migraine that isn't in the log yet.
+  private func mayBelongToWaitingMigraine(_ entry: SpokenEntry) -> Bool {
+    if case .migraine = entry.kind { return false }
+    return waitingEntries?.read().contains {
+      if case .migraine = $0.kind { $0.time <= entry.time } else { false }
+    } == true
   }
 
   private func wait(_ entry: SpokenEntry) throws -> Outcome {
