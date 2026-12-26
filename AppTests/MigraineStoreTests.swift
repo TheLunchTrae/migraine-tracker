@@ -44,4 +44,23 @@ struct MigraineStoreTests {
     }
     #expect(store.log?.migraines.isEmpty == true)
   }
+
+  @Test func widgetsReloadOnceAChangeIsSaved() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    let file = MigraineLogFile(url: folder.appending(path: "log.json"))
+    var savedCounts: [Int?] = []
+    let store = MigraineStore(
+      file: file, reloadWidgets: { savedCounts.append(try? file.read().migraines.count) })
+    store.read()
+    savedCounts = []
+    try store.change { $0.save(Migraine(start: .now, timeZone: .current)) }
+    #expect(savedCounts == [1])
+
+    try FileManager.default.removeItem(at: folder)
+    try Data().write(to: folder)
+    #expect(throws: (any Error).self) {
+      try store.change { $0.save(Migraine(start: .now, timeZone: .current)) }
+    }
+    #expect(savedCounts == [1])
+  }
 }
