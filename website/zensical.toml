@@ -1,0 +1,48 @@
+[project]
+site_name = "Unnamed Migraine Tracker"
+site_description = "A migraine tracker for iPhone."
+site_url = "https://lunchbox-labs.github.io/migraine-tracker/"
+repo_url = "https://github.com/lunchbox-labs/migraine-tracker"
+repo_name = "lunchbox-labs/migraine-tracker"
+nav = [
+  "index.md",
+  "support.md",
+  "privacy.md",
+]
+extra_css = ["stylesheets/brand.css"]
+
+[project.theme]
+font = false
+icon.repo = "fontawesome/brands/github"
+features = [
+  # Instant navigation reads the sitemap, which needs site_url.
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.instant.progress",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to Light Mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to Dark Mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to System Preference"
+
+# The site has three short pages, so search adds nothing.
+[project.plugins.search]
+enabled = false

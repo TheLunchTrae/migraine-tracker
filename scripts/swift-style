@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode="${1:-check}"
+if (( $# > 1 )) || [[ "$mode" != check && "$mode" != format ]]; then
+  printf 'Usage: bash scripts/swift-style [check|format]\n' >&2
+  exit 2
+fi
+
+cd "$(dirname "$0")/.."
+# Patch releases aren't expected to change formatting; minor releases can.
+expected_minor=6.4
+actual_version=$(swift-format --version)
+if [[ "$actual_version" != "$expected_minor" && "$actual_version" != "$expected_minor".* ]]; then
+  printf 'Expected swift-format %s.x; found %s. Use the documented toolchain.\n' \
+    "$expected_minor" "$actual_version" >&2
+  exit 2
+fi
+
+if [[ "$mode" == format ]]; then
+  swift-format format --in-place --recursive .
+else
+  swift-format lint --strict --recursive .
+fi
