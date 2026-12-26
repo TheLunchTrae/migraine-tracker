@@ -11,12 +11,12 @@ struct MainView: View {
   @State private var tab = MainTab.calendar
   @State private var isChoosingWhatToAdd = false
   @State private var form: LogForm?
-  @State private var isShowingSettings = false
   @ScaledMetric private var addChoiceIconWidth = 28.0
 
   private enum MainTab {
     case calendar
     case totals
+    case settings
     case add
   }
 
@@ -45,16 +45,20 @@ struct MainView: View {
 
   private func tabs(_ log: MigraineLog) -> some View {
     TabView(selection: tabSelection) {
-      Tab("Calendar", systemImage: "calendar", value: .calendar) {
+      Tab("Log", systemImage: "calendar", value: .calendar) {
         NavigationStack {
           CalendarView(
-            log: log, now: now, timeZone: timeZone, selectedDay: $selectedDay, form: $form,
-            isShowingSettings: $isShowingSettings)
+            log: log, now: now, timeZone: timeZone, selectedDay: $selectedDay, form: $form)
         }
       }
-      Tab("Totals", systemImage: "chart.bar.xaxis", value: .totals) {
+      Tab("Stats", systemImage: "chart.bar.xaxis", value: .totals) {
         NavigationStack {
           TotalsView(now: now, timeZone: timeZone)
+        }
+      }
+      Tab("Settings", systemImage: "gearshape", value: .settings) {
+        NavigationStack {
+          SettingsView()
         }
       }
       Tab("Add", systemImage: "plus", value: .add, role: .prominent) {
@@ -131,9 +135,7 @@ struct MainView: View {
   }
 
   /// The day selected on the calendar counts only while the calendar is showing.
-  private var dayToAddTo: CalendarDay {
-    tab == .calendar && !isShowingSettings ? selectedDay : today
-  }
+  private var dayToAddTo: CalendarDay { tab == .calendar ? selectedDay : today }
 
   private func refresh() {
     updateToday()

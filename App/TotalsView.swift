@@ -39,7 +39,7 @@ struct TotalsView: View {
         )
       }
     }
-    .navigationTitle("Totals")
+    .navigationTitle("Stats")
   }
 
   private func list(_ totals: Totals) -> some View {
