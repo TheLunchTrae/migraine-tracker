@@ -93,7 +93,7 @@ struct ScreenTests {
           start: .now.addingTimeInterval(-90000), timeZone: .current, painLevel: 7,
           causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self)),
           doses: [ibuprofen].compactMap(\.self).map { Dose(medicationID: $0, time: .now) }))
-      for daysAgo in [0, 3] {
+      for daysAgo in [1, 3] {
         log.logTreatment(
           CommonMedication.eptinezumab.id,
           on: CalendarDay(.now.addingTimeInterval(-86400 * Double(daysAgo)), in: .current))
