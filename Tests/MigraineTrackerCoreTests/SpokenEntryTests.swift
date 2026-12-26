@@ -21,7 +21,7 @@ private func entry(
 }
 
 private func took(
-  _ medication: SpokenItem, _ amount: DoseAmount? = nil, at time: Date
+  _ medication: SpokenItem, _ amount: SpokenAmount? = nil, at time: Date
 ) -> SpokenEntry {
   entry(.medication(medication, amount: amount, time: time))
 }
@@ -52,20 +52,16 @@ private func problem(adding entry: SpokenEntry, to log: MigraineLog) -> SpokenEn
   #expect(migraine.causeIDs == [CommonCause.stress.id])
 }
 
-@Test func addingASpokenMigraineAgainOnlyFillsInMissingPain() throws {
-  func rated(_ entry: SpokenEntry, _ painLevel: Int) -> SpokenEntry {
-    SpokenEntry(
-      id: entry.id, loggedAt: entry.loggedAt, timeZone: entry.timeZone,
-      kind: .migraine(painLevel: painLevel, causes: [SpokenItem(name: "stress")]))
-  }
+@Test func addingASpokenMigraineAgainChangesNothing() throws {
   var log = MigraineLog()
   let spoken = entry(.migraine(causes: []))
   try log.add(spoken)
-  try log.add(rated(spoken, 7))
-  try log.add(rated(spoken, 3))
-  try log.add(spoken)
-  #expect(log.migraines.map(\.painLevel) == [7])
-  #expect(log.migraines.map(\.causeIDs) == [[]])
+  var edited = log.migraines[0]
+  edited.painLevel = 7
+  log.save(edited)
+  let saved = log
+  #expect(try log.add(spoken) == .migraine(edited))
+  #expect(log == saved)
 }
 
 @Test func endingAMigraineEndsTheLastOneToStart() throws {
@@ -97,7 +93,7 @@ func aMedicationJoinsAMigraineOnlyWhileItLasted(minutes: Double) throws {
   var log = MigraineLog()
   log.save(Migraine(start: start, end: start.addingTimeInterval(hour * 2), timeZone: .gmt))
   let time = start.addingTimeInterval(minutes * 60)
-  let spoken = took(spoken(.sumatriptan), milligrams(50), at: time)
+  let spoken = took(spoken(.sumatriptan), SpokenAmount(50), at: time)
   let added = try log.add(spoken)
   let again = try log.add(spoken)
   #expect(added == again)
@@ -137,7 +133,7 @@ func onlyAPreventiveStaysOutOfAMigraine(medication: CommonMedication, joins: Boo
       SpokenEntry(
         loggedAt: morning, timeZone: tokyo,
         kind: .medication(
-          spoken(.sumatriptan), amount: milligrams(strength),
+          spoken(.sumatriptan), amount: SpokenAmount(strength),
           time: morning.addingTimeInterval(hour * hours))))
   }
   #expect(log.treatments(on: day).map(\.amount) == [milligrams(50), milligrams(100)])
@@ -162,9 +158,9 @@ func onlyAPreventiveStaysOutOfAMigraine(medication: CommonMedication, joins: Boo
           amount: milligrams($0 * 10))
       }))
   let nextWeek = start.addingTimeInterval(86400 * 7)
-  try log.add(took(medication, milligrams(100), at: nextWeek))
+  try log.add(took(medication, SpokenAmount(100), at: nextWeek))
 
-  func amount(after hours: Double, said: DoseAmount? = nil) throws -> DoseAmount? {
+  func amount(after hours: Double, said: SpokenAmount? = nil) throws -> DoseAmount? {
     var log = log
     guard
       case .dose(let dose, _) = try log.add(
@@ -175,7 +171,8 @@ func onlyAPreventiveStaysOutOfAMigraine(medication: CommonMedication, joins: Boo
   #expect(try amount(after: 1) == nil)
   #expect(try amount(after: 3) == milligrams(20))
   #expect(try amount(after: 6) == milligrams(50))
-  #expect(try amount(after: 6, said: milligrams(25)) == milligrams(25))
+  #expect(try amount(after: 6, said: SpokenAmount(25)) == milligrams(25))
+  #expect(try amount(after: 1, said: SpokenAmount(7, unit: .milligrams)) == milligrams(7))
   #expect(log.lastAmount(of: sumatriptan) == milligrams(100))
 }
 

@@ -17,8 +17,8 @@ struct SiriEntryTests {
     MigraineStore(file: file, isProtectedDataAvailable: { !isLocked })
   }
 
-  private func entry(_ kind: SpokenEntry.Kind, id: UUID = UUID()) -> SpokenEntry {
-    SpokenEntry(id: id, loggedAt: start, timeZone: .gmt, kind: kind)
+  private func entry(_ kind: SpokenEntry.Kind) -> SpokenEntry {
+    SpokenEntry(loggedAt: start, timeZone: .gmt, kind: kind)
   }
 
   /// Makes saving the log fail while it can still be read and entries can still wait.
@@ -45,12 +45,11 @@ struct SiriEntryTests {
     store.read()
     let migraine = entry(.migraine(causes: []))
     #expect(try store.add(migraine) == .waiting)
-    #expect(try store.add(entry(.migraine(painLevel: 6, causes: []), id: migraine.id)) == .waiting)
     #expect(store.readableLog() == nil)
     #expect(store.log?.migraines.isEmpty == true)
 
     store.read()
-    #expect(store.log?.migraines.map(\.painLevel) == [6])
+    #expect(store.log?.migraines.map(\.id) == [migraine.id])
     #expect(try file.read() == store.log)
     #expect(waiting.isEmpty)
   }
@@ -99,6 +98,19 @@ struct SiriEntryTests {
     #expect(waiting.isEmpty)
   }
 
+  @Test func aNameSiriDoesNotKnowIsKeptForTheAppToAskAbout() throws {
+    let store = self.store()
+    let taken = entry(.medication(ginger, time: start))
+    #expect(try store.add(taken) == .waiting)
+    #expect(store.problems.map(\.id) == [taken.id])
+    #expect(waiting.read() == [taken])
+  }
+
+  @Test func nothingIsKeptWhenNoMigraineCanEnd() throws {
+    #expect(try store().add(entry(.endMigraine(at: start))) == .noMigraineToEnd)
+    #expect(waiting.isEmpty)
+  }
+
   @Test func leavingOutACauseLogsTheMigraineAndWhatWaitedForIt() throws {
     let migraine = entry(.migraine(causes: [ginger]))
     let end = entry(.endMigraine(at: start.addingTimeInterval(3600)))
@@ -108,13 +120,10 @@ struct SiriEntryTests {
     let store = self.store()
     store.read()
     #expect(store.problems.map(\.id) == [migraine.id])
-    let rated = entry(.migraine(painLevel: 6, causes: [ginger]), id: migraine.id)
-    #expect(try store.add(rated) == .waiting)
 
     try store.leaveOut(try #require(store.problems.first))
     let saved = try #require(store.log?.migraines.first)
     #expect(saved.causeIDs.isEmpty)
-    #expect(saved.painLevel == 6)
     #expect(saved.end == start.addingTimeInterval(3600))
     #expect(store.problems.isEmpty)
     #expect(waiting.isEmpty)
@@ -126,7 +135,7 @@ struct SiriEntryTests {
     store.read()
     let problem = try #require(store.problems.first)
     #expect(problem.reason == .noMigraineToEnd)
-    #expect(try store.leaveOut(problem) == nil)
+    try store.leaveOut(problem)
     #expect(store.problems.isEmpty)
     #expect(waiting.isEmpty)
   }

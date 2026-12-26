@@ -31,8 +31,8 @@ public struct SpokenEntry: Identifiable, Codable, Equatable, Sendable {
     /// Started when it was logged without a start, and still going without an end.
     case migraine(start: Date? = nil, end: Date? = nil, painLevel: Int? = nil, causes: [SpokenItem])
     case endMigraine(at: Date)
-    /// Without an amount, the last one taken before `time` is used.
-    case medication(SpokenItem, amount: DoseAmount? = nil, time: Date)
+    /// When no amount was said, the last one taken before `time` is used.
+    case medication(SpokenItem, amount: SpokenAmount? = nil, time: Date)
   }
 
   /// What needs the person before an entry can be added.
@@ -47,6 +47,14 @@ public struct SpokenEntry: Identifiable, Codable, Equatable, Sendable {
     public let reason: Reason
 
     public var id: SpokenEntry.ID { entry.id }
+
+    /// The cause or medication to ask about.
+    public var item: SpokenItem? {
+      switch reason {
+      case .unknownName(let item, _), .severalMatches(let item, _, _): item
+      case .noMigraineToEnd: nil
+      }
+    }
   }
 
   /// Also the ID of the migraine, dose or treatment it becomes, so adding it twice is harmless.
@@ -110,18 +118,13 @@ public enum AddedEntry: Equatable, Sendable {
 }
 
 extension MigraineLog {
-  /// Adds an entry, or changes nothing when it needs the person. Adding one again only fills in the
-  /// pain of a migraine that has none, because Siri saves the migraine before asking for it.
+  /// Adds an entry, or changes nothing when it needs the person or was added before.
   @discardableResult
   public mutating func add(_ entry: SpokenEntry) throws(SpokenEntry.Problem) -> AddedEntry {
     switch entry.kind {
     case .migraine(_, let end, let painLevel, let causes):
-      if var migraine = migraines.first(where: { $0.id == entry.id }) {
-        if migraine.painLevel == nil, let painLevel {
-          migraine.painLevel = painLevel
-          save(migraine)
-        }
-        return .migraine(savedMigraine(migraine))
+      if let migraine = migraines.first(where: { $0.id == entry.id }) {
+        return .migraine(migraine)
       }
       var migraine = Migraine(
         id: entry.id, start: entry.time, end: end, timeZone: entry.timeZone, painLevel: painLevel)
@@ -195,7 +198,7 @@ extension MigraineLog {
   }
 
   private mutating func addMedication(
-    _ medication: SpokenItem, amount: DoseAmount?, time: Date, entry: SpokenEntry
+    _ medication: SpokenItem, amount: SpokenAmount?, time: Date, entry: SpokenEntry
   ) throws(SpokenEntry.Problem) -> AddedEntry {
     for migraine in migraines {
       if let dose = migraine.doses.first(where: { $0.id == entry.id }) {
@@ -206,7 +209,10 @@ extension MigraineLog {
       return .treatment(treatment)
     }
     let medicationID = try itemID(for: medication, in: .medication, entry: entry)
-    let amount = amount ?? lastAmount(of: medicationID, before: (time, entry.timeZone))
+    let lastAmount = lastAmount(of: medicationID, before: (time, entry.timeZone))
+    // An amount that was said but isn't clear stays empty instead of becoming the last one.
+    let amount =
+      amount.map { $0.doseAmount(of: medicationID, lastAmount: lastAmount) } ?? lastAmount
     let isOnlyPreventive =
       CommonMedication(rawValue: medicationID.rawValue)?.groups == [.preventive]
     if !isOnlyPreventive, var migraine = migraine(covering: time) {
