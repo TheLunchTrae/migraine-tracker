@@ -12,8 +12,8 @@ struct DoseForm: View {
         AmountPicker(medicationID: dose.medicationID, amount: $dose.amount)
       }
       Section {
-        painPicker("Pain Before (1–10)", levels: Migraine.painLevels, selection: $dose.painBefore)
-        painPicker("Pain After (1–10)", levels: Dose.painLevelsAfter, selection: $dose.painAfter)
+        PainSlider(title: "Pain Before", levels: Migraine.painLevels, level: $dose.painBefore)
+        PainSlider(title: "Pain After", levels: Dose.painLevelsAfter, level: $dose.painAfter)
         Picker("Helped", selection: $dose.helped) {
           Text("Not Sure").tag(Bool?.none)
           Text("Yes").tag(Bool?.some(true))
@@ -35,19 +35,5 @@ struct DoseForm: View {
     }
     .navigationTitle(name)
     .navigationBarTitleDisplayMode(.inline)
-  }
-
-  private func painPicker(
-    _ title: LocalizedStringKey, levels: ClosedRange<Int>, selection: Binding<Int?>
-  ) -> some View {
-    Picker(title, selection: selection) {
-      Text("Not Rated").tag(Int?.none)
-      ForEach(levels, id: \.self) { level in
-        Group {
-          if level == 0 { Text("No Pain") } else { Text(level, format: .number) }
-        }
-        .tag(Int?.some(level))
-      }
-    }
   }
 }

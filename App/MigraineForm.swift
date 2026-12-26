@@ -23,12 +23,7 @@ struct MigraineForm: View {
       Form {
         times
         Section {
-          Picker("Pain (1–10)", selection: $migraine.painLevel) {
-            Text("Not Rated").tag(Int?.none)
-            ForEach(Migraine.painLevels, id: \.self) { level in
-              Text(level, format: .number).tag(Int?.some(level))
-            }
-          }
+          PainSlider(title: "Pain", levels: Migraine.painLevels, level: $migraine.painLevel)
           NavigationLink {
             CausePicker(selection: $migraine.causeIDs)
           } label: {

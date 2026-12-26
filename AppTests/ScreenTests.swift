@@ -101,6 +101,22 @@ struct ScreenTests {
     #expect(try await pain(after: 6) != lowPain)
   }
 
+  @Test func painStaysUnratedUntilTheSliderIsTouched() async throws {
+    let rating = Rating()
+    let window = try await show(
+      PainSlider(title: "Pain", levels: Dose.painLevelsAfter, level: Bindable(rating).level))
+    let slider = try #require(window.firstDescendant(UISlider.self))
+    #expect(rating.level == nil)
+
+    slider.sendActions(for: .touchDown)
+    slider.sendActions(for: .touchUpInside)
+    #expect(rating.level == 0)
+
+    slider.setValue(slider.maximumValue, animated: false)
+    slider.sendActions(for: .valueChanged)
+    #expect(rating.level == 10)
+  }
+
   private func picture(of view: some View) async throws -> Data? {
     let window = try await show(view)
     return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
@@ -139,6 +155,11 @@ struct ScreenTests {
     window.layoutIfNeeded()
     return window
   }
+}
+
+@Observable
+private final class Rating {
+  var level: Int?
 }
 
 extension UIView {
