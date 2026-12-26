@@ -94,7 +94,9 @@ struct MigraineForm: View {
         } label: {
           LabeledContent(name) {
             VStack(alignment: .trailing) {
-              Text(dose.time, format: .dateTime.month().day().hour().minute())
+              Text(
+                dose.time,
+                format: Date.FormatStyle(timeZone: migraine.timeZone).month().day().hour().minute())
               if let amount = dose.amount { Text(amount.text) }
             }
           }

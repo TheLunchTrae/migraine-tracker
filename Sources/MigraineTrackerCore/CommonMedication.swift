@@ -80,8 +80,8 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     }
   }
 
-  /// The strengths sold in the U.S., across tablets, sprays and injections. Empty for valproate,
-  /// whose strengths weren't confirmed on a label.
+  /// The strengths sold in the U.S., across tablets, sprays and injections, except the usual dose
+  /// for onabotulinumtoxinA. Empty for valproate, whose strengths weren't confirmed on a label.
   public var strengths: [Double] {
     switch self {
     case .acetaminophen: [325, 500, 650]
@@ -104,7 +104,7 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     case .galcanezumab: [120]
     case .ibuprofen: [200, 300, 400, 600, 800]
     case .lasmiditan: [50, 100]
-    case .metoprolol: [12.5, 25, 37.5, 50, 75, 100, 200]
+    case .metoprolol: [25, 37.5, 50, 75, 100, 200]
     case .nadolol: [20, 40, 80]
     case .naproxen: [220, 250, 275, 375, 500, 550]
     case .naratriptan: [1, 2.5]

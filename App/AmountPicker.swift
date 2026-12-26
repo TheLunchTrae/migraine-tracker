@@ -15,6 +15,8 @@ struct AmountPicker: View {
   @State private var choice: Choice
   @State private var otherStrength: String
   @State private var otherUnit: DoseAmount.Unit
+  /// Kept apart from the amount, which is nil while another amount is being typed.
+  @State private var count: Int
 
   init(medicationID: ItemID, amount: Binding<DoseAmount?>) {
     _amount = amount
@@ -31,6 +33,7 @@ struct AmountPicker: View {
     _otherStrength = State(
       initialValue: isListed ? "" : saved?.strength.formatted(.number.grouping(.never)) ?? "")
     _otherUnit = State(initialValue: saved?.unit ?? medication?.unit ?? .milligrams)
+    _count = State(initialValue: saved?.count ?? 1)
   }
 
   var body: some View {
@@ -52,23 +55,15 @@ struct AmountPicker: View {
       }
       .onChange(of: otherUnit, update)
     }
-    if let taken = amount {
-      Stepper(value: count, in: 1...max(20, taken.count)) {
-        LabeledContent("How Many", value: taken.count, format: .number)
+    if choice != .notRecorded {
+      Stepper(value: $count, in: 1...max(20, count)) {
+        LabeledContent("How Many", value: count, format: .number)
       }
-    }
-  }
-
-  private var count: Binding<Int> {
-    Binding {
-      amount?.count ?? 1
-    } set: {
-      amount?.count = $0
+      .onChange(of: count, update)
     }
   }
 
   private func update() {
-    let count = amount?.count ?? 1
     switch choice {
     case .notRecorded:
       amount = nil

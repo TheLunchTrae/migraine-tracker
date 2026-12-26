@@ -5,9 +5,10 @@ _Last updated December 26, 2026_
 This is a placeholder policy for an app that's still in development. It will be completed before
 the app is released.
 
-The migraines and treatments you log, and the causes and medications you add, are stored on your iPhone and
-included in its backups. The app doesn't send them, or anything else, to its developer or anyone else. It has no
-account, advertising, analytics or tracking. Deleting the app deletes them from your iPhone.
+The migraines and treatments you log, and the causes and medications you add, are stored on your
+iPhone and included in its backups. The app doesn't send them, or anything else, to its developer or
+anyone else. It has no account, advertising, analytics or tracking. Deleting the app deletes them
+from your iPhone.
 
 ## This Website
 

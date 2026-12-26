@@ -45,6 +45,31 @@ struct ScreenTests {
     #expect(lastDay == DateComponents(month: 12, day: 11))
   }
 
+  @Test func migrainesAndTreatmentsLookDifferentOnTheCalendar() async throws {
+    let marked: Set = [CalendarDay(year: 2026, month: 12, day: 10)]
+    func picture(migraineDays: Set<CalendarDay>, treatmentDays: Set<CalendarDay>) async throws
+      -> Data?
+    {
+      let window = try await show(
+        MonthCalendar(
+          migraineDays: migraineDays, treatmentDays: treatmentDays,
+          today: CalendarDay(year: 2026, month: 12, day: 12), timeZone: .gmt,
+          selectedDay: .constant(CalendarDay(year: 2026, month: 12, day: 12))))
+      return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+      }.pngData()
+    }
+    let unmarked = try await picture(migraineDays: [], treatmentDays: [])
+    #expect(try await picture(migraineDays: [], treatmentDays: []) == unmarked)
+    let pictures = [
+      unmarked,
+      try await picture(migraineDays: marked, treatmentDays: []),
+      try await picture(migraineDays: [], treatmentDays: marked),
+      try await picture(migraineDays: marked, treatmentDays: marked),
+    ]
+    #expect(Set(pictures).count == pictures.count)
+  }
+
   @Test func temporaryCaptures() async throws {
     let store = try storeWithSamples()
     let migraine = try #require(store.log?.migraines.first)

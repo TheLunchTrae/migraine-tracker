@@ -89,20 +89,30 @@ struct MonthCalendar: UIViewRepresentable {
       case (true, false): .default(color: .tintColor, size: .large)
       case (false, true): .image(treatmentImage, color: .secondaryLabel, size: .large)
       case (true, true):
-        .customView { Self.symbols([UIImage(systemName: "circle.fill"), treatmentImage]) }
+        .image(Self.migraineAndTreatmentImage, color: .tintColor, size: .large)
       case (false, false): nil
       }
     }
 
-    private static func symbols(_ images: [UIImage?]) -> UIView {
+    /// One image in one color, because a custom view with both symbols isn't shown.
+    private static let migraineAndTreatmentImage: UIImage = {
       let configuration = UIImage.SymbolConfiguration(textStyle: .caption2, scale: .small)
-      let views = images.map { UIImageView(image: $0?.withConfiguration(configuration)) }
-      views.last?.tintColor = .secondaryLabel
-      let stack = UIStackView(arrangedSubviews: views)
-      stack.spacing = 2
-      stack.alignment = .center
-      return stack
-    }
+      let symbols = ["circle.fill", "pills.fill"].compactMap {
+        UIImage(systemName: $0, withConfiguration: configuration)
+      }
+      let spacing = 2.0
+      let size = CGSize(
+        width: symbols.map(\.size.width).reduce(spacing, +),
+        height: symbols.map(\.size.height).max() ?? 0)
+      return UIGraphicsImageRenderer(size: size).image { _ in
+        var x = 0.0
+        for symbol in symbols {
+          symbol.draw(at: CGPoint(x: x, y: (size.height - symbol.size.height) / 2))
+          x += symbol.size.width + spacing
+        }
+      }
+      .withRenderingMode(.alwaysTemplate)
+    }()
 
     func dateSelection(
       _ selection: UICalendarSelectionSingleDate, didSelectDate dateComponents: DateComponents?

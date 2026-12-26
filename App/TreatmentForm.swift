@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TreatmentForm: View {
   let name: String
+  private let original: Treatment
 
   @Environment(MigraineStore.self) private var store
   @Environment(\.dismiss) private var dismiss
@@ -11,6 +12,7 @@ struct TreatmentForm: View {
 
   init(treatment: Treatment, name: String) {
     self.name = name
+    original = treatment
     _treatment = State(initialValue: treatment)
   }
 
@@ -39,6 +41,7 @@ struct TreatmentForm: View {
         }
       }
     }
+    .interactiveDismissDisabled(treatment != original)
     .saveFailureAlert(isPresented: $saveFailed)
   }
 
