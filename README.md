@@ -5,7 +5,7 @@ what may have caused them and which medications and treatments you had. It adds 
 a month, a year or any dates you choose, and its widgets show the totals on your Home Screen and Lock
 Screen while your iPhone is unlocked. The name is a placeholder.
 
-Requires iOS 27 or later.
+Requires iOS 27.1 or later.
 
 ## License
 
