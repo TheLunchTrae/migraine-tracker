@@ -113,6 +113,15 @@ public struct Totals: Equatable, Sendable {
     guard dayCount >= unit.minimumDayCount else { return nil }
     return Double(migraineCount) / Double(dayCount) * unit.dayCount
   }
+
+  /// The one average to show where there's room for one: over the longest unit that fits in the days
+  /// at least twice, since an average over the whole period only repeats the count. Nil when there
+  /// are too few days for any average.
+  public var mainAverageUnit: AverageUnit? {
+    AverageUnit.allCases.last {
+      averageMigraines(per: $0) != nil && Double(dayCount) >= 2 * $0.dayCount
+    }
+  }
 }
 
 extension MigraineLog {
