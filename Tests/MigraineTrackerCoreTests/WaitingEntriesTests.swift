@@ -22,7 +22,7 @@ private func entry(_ kind: SpokenEntry.Kind, loggedAfter seconds: Double = 0) ->
     let last = entry(.endMigraine(at: time.addingTimeInterval(60)))
     let third = entry(.medication(ginger, time: time), loggedAfter: 20)
     let second = entry(
-      .medication(ginger, amount: DoseAmount(strength: 2.5, unit: .milligrams), time: time),
+      .medication(ginger, amount: SpokenAmount(2.5), time: time),
       loggedAfter: 10)
     let first = entry(
       .migraine(start: time.addingTimeInterval(-3600), end: time, painLevel: 3, causes: [ginger]),
@@ -44,7 +44,6 @@ private func entry(_ kind: SpokenEntry.Kind, loggedAfter seconds: Double = 0) ->
     try waiting.write(first)
     try waiting.write(rated)
     #expect(waiting.read() == [rated])
-    #expect(waiting.entry(first.id) == rated)
   }
 }
 
@@ -56,12 +55,12 @@ private func entry(_ kind: SpokenEntry.Kind, loggedAfter seconds: Double = 0) ->
       id: id, loggedAt: time, timeZone: .gmt,
       kind: .medication(
         SpokenItem(id: CommonMedication.sumatriptan.id, name: "Sumatriptan"),
-        amount: DoseAmount(strength: 50, unit: .milligrams, count: 2), time: time))
+        amount: SpokenAmount(100, unit: .milligrams), time: time))
     try waiting.write(expected)
     let saved = """
       {"version":1,"entry":{"id":"\(id)","loggedAt":818600400.25,"timeZoneIdentifier":"GMT",\
       "kind":{"medication":{"_0":{"id":"sumatriptan","name":"Sumatriptan"},\
-      "amount":{"strength":50,"unit":"mg","count":2},"time":818600400.25}}}}
+      "amount":{"number":100,"unit":"mg"},"time":818600400.25}}}}
       """
     try Data(saved.utf8).write(to: waiting.folder.appending(path: "\(id).json"))
     #expect(waiting.read() == [expected])
@@ -80,6 +79,7 @@ func aWaitingEntryThatCannotBeReadIsLeftInPlace(newerVersion: String?) throws {
     let id = UUID()
     try Data(contents.utf8).write(to: waiting.folder.appending(path: "\(id).json"))
     #expect(waiting.read() == [readable])
-    #expect(waiting.contains(id))
+    try waiting.remove(readable.id)
+    #expect(!waiting.isEmpty)
   }
 }

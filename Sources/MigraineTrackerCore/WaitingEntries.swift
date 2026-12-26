@@ -25,15 +25,6 @@ public struct WaitingEntries: Sendable {
     }
   }
 
-  public func entry(_ id: SpokenEntry.ID) -> SpokenEntry? {
-    entry(at: file(for: id))
-  }
-
-  /// Works even while the phone is locked.
-  public func contains(_ id: SpokenEntry.ID) -> Bool {
-    FileManager.default.fileExists(atPath: file(for: id).path)
-  }
-
   /// Replaces the waiting entry with the same ID.
   public func write(_ entry: SpokenEntry) throws {
     let data = try JSONEncoder().encode(Contents(version: Self.version, entry: entry))
@@ -50,7 +41,7 @@ public struct WaitingEntries: Sendable {
   }
 
   public func remove(_ id: SpokenEntry.ID) throws {
-    guard contains(id) else { return }
+    guard FileManager.default.fileExists(atPath: file(for: id).path) else { return }
     try FileManager.default.removeItem(at: file(for: id))
   }
 

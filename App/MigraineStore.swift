@@ -12,10 +12,9 @@ final class MigraineStore {
   /// What became of something said to Siri.
   enum Outcome: Equatable {
     case added(AddedEntry)
-    /// Kept until the app can open the log.
+    /// Kept until the app opens, which then asks about a name that wasn't matched.
     case waiting
-    /// Nothing was saved. `useItem`, `addItem` and `leaveOut` carry on with the answer.
-    case needsAnswer(SpokenEntry.Problem)
+    case noMigraineToEnd
   }
 
   /// Nil until the saved log has been read, so nothing can be saved over a log that couldn't be.
@@ -76,19 +75,20 @@ final class MigraineStore {
   }
 
   /// Logs something said to Siri now, or keeps it for later when the log can't be read or saved.
-  /// Throws only when neither worked. Adding an entry with the same ID again fills in its pain.
+  /// Throws only when neither worked.
   func add(_ entry: SpokenEntry) throws -> Outcome {
     guard var changed = readableLog() else { return try wait(entry) }
     let added: AddedEntry
     do {
       added = try changed.add(entry)
     } catch {
-      let mayEndWaitingMigraine =
-        error.reason == .noMigraineToEnd && waitingEntries?.isEmpty == false
-      guard waitingEntries?.contains(entry.id) == true || mayEndWaitingMigraine else {
-        return .needsAnswer(error)
+      // A waiting migraine may be the one to end.
+      if error.reason == .noMigraineToEnd, waitingEntries?.isEmpty != false {
+        return .noMigraineToEnd
       }
-      return try wait(entry)
+      let outcome = try wait(entry)
+      read()
+      return outcome
     }
     do {
       try change { $0 = changed }
@@ -100,46 +100,31 @@ final class MigraineStore {
   }
 
   /// Logs the entry with one of the items its name could mean.
-  @discardableResult
-  func useItem(_ id: ItemID, for problem: SpokenEntry.Problem) throws -> Outcome {
-    switch problem.reason {
-    case .unknownName(let item, _), .severalMatches(let item, _, _):
-      try answer(latestEntry(problem).replacing(item, with: id))
-    case .noMigraineToEnd:
-      .needsAnswer(problem)
-    }
+  func useItem(_ id: ItemID, for problem: SpokenEntry.Problem) throws {
+    guard let item = problem.item else { return }
+    try answer(problem.entry.replacing(item, with: id))
   }
 
   /// Adds the unknown name to the person's causes or medications, then logs the entry with it.
-  @discardableResult
-  func addItem(for problem: SpokenEntry.Problem) throws -> Outcome {
+  func addItem(for problem: SpokenEntry.Problem) throws {
     guard case .unknownName(let item, let kind) = problem.reason,
       let id = try change({ $0.addItem(named: item.name, to: kind) })
-    else { return .needsAnswer(problem) }
-    return try useItem(id, for: problem)
+    else { return }
+    try useItem(id, for: problem)
   }
 
-  /// Logs a migraine without the cause. Returns nil for any other entry, which is discarded.
-  @discardableResult
-  func leaveOut(_ problem: SpokenEntry.Problem) throws -> Outcome? {
-    switch problem.reason {
-    case .unknownName(let item, _), .severalMatches(let item, _, _):
-      if let entry = latestEntry(problem).leavingOut(item) { return try answer(entry) }
-    case .noMigraineToEnd:
-      break
+  /// Logs a migraine without the cause. Any other entry is discarded.
+  func leaveOut(_ problem: SpokenEntry.Problem) throws {
+    if let item = problem.item, let entry = problem.entry.leavingOut(item) {
+      try answer(entry)
+    } else {
+      try stopWaiting(for: problem.id)
     }
-    try stopWaiting(for: problem.id)
-    return nil
   }
 
-  private func answer(_ entry: SpokenEntry) throws -> Outcome {
-    if waitingEntries?.contains(entry.id) == true { _ = try wait(entry) }
-    return try add(entry)
-  }
-
-  /// Siri may have added the pain since the problem was found.
-  private func latestEntry(_ problem: SpokenEntry.Problem) -> SpokenEntry {
-    waitingEntries?.entry(problem.id) ?? problem.entry
+  private func answer(_ entry: SpokenEntry) throws {
+    _ = try wait(entry)
+    read()
   }
 
   private func wait(_ entry: SpokenEntry) throws -> Outcome {
