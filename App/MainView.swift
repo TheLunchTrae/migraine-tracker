@@ -53,7 +53,8 @@ struct MainView: View {
       }
       Tab("Stats", systemImage: "chart.bar.xaxis", value: .totals) {
         NavigationStack {
-          TotalsView(now: now, timeZone: timeZone)
+          TotalsView(
+            now: now, timeZone: timeZone, addMigraine: addMigraine, addTreatment: addTreatment)
         }
       }
       Tab("Settings", systemImage: "gearshape", value: .settings) {
