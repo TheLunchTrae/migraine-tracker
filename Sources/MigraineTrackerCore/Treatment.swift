@@ -5,6 +5,7 @@ public struct Treatment: Identifiable, Codable, Equatable, Sendable {
   public let id: UUID
   public let medicationID: ItemID
   public let day: CalendarDay
+  public var amount: DoseAmount?
 
   init(medicationID: ItemID, day: CalendarDay) {
     id = UUID()

@@ -41,6 +41,7 @@ public enum CommonMedication: String, CaseIterable, Sendable {
 
   public enum Group: CaseIterable, Sendable {
     case triptan
+    case analgesic
     case otherAcute
     case preventive
 
@@ -66,7 +67,9 @@ public enum CommonMedication: String, CaseIterable, Sendable {
       .zolmitriptan:
       [.triptan]
     case .acetaminophen, .acetaminophenAspirinCaffeine, .aspirin, .celecoxib, .diclofenac,
-      .dihydroergotamine, .ibuprofen, .lasmiditan, .naproxen, .ubrogepant, .zavegepant:
+      .ibuprofen, .naproxen:
+      [.analgesic]
+    case .dihydroergotamine, .lasmiditan, .ubrogepant, .zavegepant:
       [.otherAcute]
     case .rimegepant:
       [.otherAcute, .preventive]
@@ -74,6 +77,57 @@ public enum CommonMedication: String, CaseIterable, Sendable {
       .fremanezumab, .galcanezumab, .metoprolol, .nadolol, .onabotulinumtoxinA, .propranolol,
       .timolol, .topiramate, .valproate, .venlafaxine:
       [.preventive]
+    }
+  }
+
+  /// The strengths sold in the U.S., across tablets, sprays and injections. Empty for valproate,
+  /// whose strengths weren't confirmed on a label.
+  public var strengths: [Double] {
+    switch self {
+    case .acetaminophen: [325, 500, 650]
+    case .acetaminophenAspirinCaffeine: [1]
+    case .almotriptan: [6.25, 12.5]
+    case .amitriptyline: [10, 25, 50, 75, 100, 150]
+    case .aspirin: [81, 325, 500]
+    case .atenolol: [25, 50, 100]
+    case .atogepant: [10, 30, 60]
+    case .candesartan: [4, 8, 16, 32]
+    case .celecoxib: [50, 100, 120, 200, 400]
+    case .diclofenac: [25, 50, 75, 100]
+    case .dihydroergotamine: [0.5, 0.725, 1, 5.2]
+    case .divalproex: [125, 250, 500]
+    case .eletriptan: [20, 40]
+    case .eptinezumab: [100, 300]
+    case .erenumab: [70, 140]
+    case .fremanezumab: [225]
+    case .frovatriptan: [2.5]
+    case .galcanezumab: [120]
+    case .ibuprofen: [200, 300, 400, 600, 800]
+    case .lasmiditan: [50, 100]
+    case .metoprolol: [12.5, 25, 37.5, 50, 75, 100, 200]
+    case .nadolol: [20, 40, 80]
+    case .naproxen: [220, 250, 275, 375, 500, 550]
+    case .naratriptan: [1, 2.5]
+    case .onabotulinumtoxinA: [155]
+    case .propranolol: [10, 20, 40, 60, 80, 120, 160]
+    case .rimegepant: [75]
+    case .rizatriptan: [5, 10]
+    case .sumatriptan: [3, 4, 5, 6, 10, 11, 20, 25, 50, 100]
+    case .timolol: [5, 10, 20]
+    case .topiramate: [15, 25, 50, 100, 150, 200]
+    case .ubrogepant: [50, 100]
+    case .valproate: []
+    case .venlafaxine: [25, 37.5, 50, 75, 100, 150, 225]
+    case .zavegepant: [10]
+    case .zolmitriptan: [2.5, 5]
+    }
+  }
+
+  public var unit: DoseAmount.Unit {
+    switch self {
+    case .acetaminophenAspirinCaffeine: .tablets
+    case .onabotulinumtoxinA: .units
+    default: .milligrams
     }
   }
 

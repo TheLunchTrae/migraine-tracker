@@ -41,7 +41,8 @@ struct TreatmentPicker: View {
   var body: some View {
     NavigationStack {
       ItemPicker(
-        kind: .medication, inUse: [], medicationGroups: [.preventive, .triptan, .otherAcute],
+        kind: .medication, inUse: [],
+        medicationGroups: [.preventive, .triptan, .analgesic, .otherAcute],
         onTap: log, onAdd: log
       )
       .navigationBarTitleDisplayMode(.inline)
@@ -227,7 +228,8 @@ extension CommonMedication.Group {
   fileprivate var title: String {
     switch self {
     case .triptan: "Triptans"
-    case .otherAcute: "Other Migraine Relief"
+    case .analgesic: "Pain Relievers"
+    case .otherAcute: "Other Migraine Medicines"
     case .preventive: "Preventives"
     }
   }

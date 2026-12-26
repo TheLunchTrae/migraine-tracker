@@ -68,6 +68,16 @@ struct ScreenTests {
     capture(
       try await show(
         TreatmentPicker(day: CalendarDay(.now, in: .current)).environment(store)), "treatment")
+    capture(
+      try await show(
+        NavigationStack {
+          DoseForm(
+            name: "Sumatriptan",
+            dose: .constant(
+              Dose(
+                medicationID: CommonMedication.sumatriptan.id, time: .now,
+                amount: DoseAmount(strength: 50, unit: .milligrams, count: 2))))
+        }.environment(store)), "dose")
   }
 
   private func storeWithSamples() throws -> MigraineStore {

@@ -93,7 +93,10 @@ struct MigraineForm: View {
           DoseForm(name: name, dose: $dose)
         } label: {
           LabeledContent(name) {
-            Text(dose.time, format: .dateTime.month().day().hour().minute())
+            VStack(alignment: .trailing) {
+              Text(dose.time, format: .dateTime.month().day().hour().minute())
+              if let amount = dose.amount { Text(amount.text) }
+            }
           }
         }
       }

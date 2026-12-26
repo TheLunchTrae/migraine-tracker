@@ -50,6 +50,11 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     treatments.append(Treatment(medicationID: medicationID, day: day))
   }
 
+  public mutating func setAmount(_ amount: DoseAmount?, ofTreatment id: Treatment.ID) {
+    guard let index = treatments.firstIndex(where: { $0.id == id }) else { return }
+    treatments[index].amount = amount
+  }
+
   public mutating func deleteTreatment(_ id: Treatment.ID) {
     treatments.removeAll { $0.id == id }
     forgetUnusedHiddenItems()

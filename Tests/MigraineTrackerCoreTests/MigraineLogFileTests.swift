@@ -21,7 +21,12 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     let medication = try add("Ibuprofen", to: .medication, in: &log)
     log.save(
       Migraine(
-        start: .now, timeZone: .gmt, doses: [Dose(medicationID: medication, time: .now)]))
+        start: .now, timeZone: .gmt,
+        doses: [
+          Dose(
+            medicationID: medication, time: .now,
+            amount: DoseAmount(strength: 37.5, unit: .milligrams, count: 2))
+        ]))
     log.logTreatment(medication, on: CalendarDay(year: 2026, month: 12, day: 10))
     try file.write(log)
     #expect(try file.read() == log)

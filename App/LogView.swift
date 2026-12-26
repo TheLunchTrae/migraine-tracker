@@ -15,12 +15,14 @@ struct LogView: View {
 
   private enum PresentedForm: Identifiable {
     case migraine(Migraine, isNew: Bool)
-    case treatment(CalendarDay)
+    case newTreatment(CalendarDay)
+    case treatment(Treatment, name: String)
 
     var id: AnyHashable {
       switch self {
       case .migraine(let migraine, _): migraine.id
-      case .treatment(let day): day
+      case .newTreatment(let day): day
+      case .treatment(let treatment, _): treatment.id
       }
     }
   }
@@ -46,7 +48,8 @@ struct LogView: View {
     .sheet(item: $form) { form in
       switch form {
       case .migraine(let migraine, let isNew): MigraineForm(migraine: migraine, isNew: isNew)
-      case .treatment(let day): TreatmentPicker(day: day)
+      case .newTreatment(let day): TreatmentPicker(day: day)
+      case .treatment(let treatment, let name): TreatmentForm(treatment: treatment, name: name)
       }
     }
     .saveFailureAlert(isPresented: $saveFailed)
@@ -78,10 +81,17 @@ struct LogView: View {
         }
         let treatments = log.treatments(on: selectedDay)
         ForEach(treatments) { treatment in
-          Label(
-            log.items([treatment.medicationID], in: .medication).first?.name ?? "",
-            systemImage: "pills.fill"
-          )
+          let name = log.items([treatment.medicationID], in: .medication).first?.name ?? ""
+          Button {
+            form = .treatment(treatment, name: name)
+          } label: {
+            LabeledContent {
+              if let amount = treatment.amount { Text(amount.text) }
+            } label: {
+              Label(name, systemImage: "pills.fill")
+            }
+          }
+          .foregroundStyle(.primary)
           .swipeActions {
             Button("Delete", role: .destructive) { delete(treatment) }
           }
@@ -130,7 +140,7 @@ struct LogView: View {
 
   private func addTreatment() {
     updateToday()
-    form = .treatment(selectedDay)
+    form = .newTreatment(selectedDay)
   }
 
   private func delete(_ treatment: Treatment) {

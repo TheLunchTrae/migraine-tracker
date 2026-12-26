@@ -147,6 +147,16 @@ func addingACauseThatExistsReusesIt(name: String) throws {
   #expect(log.days(now: start).isEmpty)
 }
 
+@Test func aTreatmentKeepsTheAmountSetForIt() {
+  var log = MigraineLog()
+  let day = CalendarDay(year: 2026, month: 12, day: 10)
+  log.logTreatment(CommonMedication.fremanezumab.id, on: day)
+  let amount = DoseAmount(strength: 225, unit: .milligrams, count: 3)
+  log.setAmount(amount, ofTreatment: log.treatments[0].id)
+  #expect(log.treatments(on: day).map(\.amount) == [amount])
+  #expect(amount.total == 675)
+}
+
 @Test func aRemovedMedicationKeepsItsNameUntilItsTreatmentsAreDeleted() throws {
   var log = MigraineLog()
   let infusion = try add("Infusion", to: .medication, in: &log)
