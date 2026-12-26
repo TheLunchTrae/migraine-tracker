@@ -288,10 +288,12 @@ func aPastMonthOrYearIsLongEnoughForItsOwnAverage(today: CalendarDay) {
     migraine(
       on: day(2026, 12, 23),
       doses: [dose(on: day(2026, 12, 23), helped: true, before: 8, after: 2, minutes: 60)]),
-    migraine(on: day(2026, 12, 25), doses: [dose(on: day(2026, 12, 25), before: 4, after: 4)])
+    migraine(
+      on: day(2026, 12, 25), doses: [dose(on: day(2026, 12, 25), helped: true, before: 4, after: 4)]
+    )
   ).totals(.pastWeek)
   #expect(totals.migraineTrend.map(\.migraineCount) == [1, 0, 1, 0])
-  #expect(totals.reliefTrend.map { $0.relief.helped?.share } == [1, nil, nil, nil])
+  #expect(totals.reliefTrend.map { $0.relief.helped?.share } == [1, nil, 1, nil])
   #expect(totals.reliefTrend.map { $0.relief.pain?.change } == [-6, nil, 0, nil])
   #expect(
     totals.reliefTrend.map { $0.relief.timeToRelief?.typicalMinutes } == [60, nil, nil, nil])

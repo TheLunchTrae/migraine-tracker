@@ -104,7 +104,7 @@ struct TotalsView: View {
         Text("Relief")
       } footer: {
         Text(
-          "From what you entered for each dose: whether it helped, your pain before and after, and the time to relief."
+          "From what you entered for each dose. Pain and time to relief only count doses that helped."
         )
       }
     }

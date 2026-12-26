@@ -22,6 +22,7 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     saved.causeIDs = saved.causeIDs.filter { item($0, in: .cause) != nil }
     saved.doses = saved.doses.filter { item($0.medicationID, in: .medication) != nil }
     for index in saved.doses.indices where saved.doses[index].helped != true {
+      saved.doses[index].painAfter = nil
       saved.doses[index].minutesToRelief = nil
     }
     if let index = migraines.firstIndex(where: { $0.id == saved.id }) {

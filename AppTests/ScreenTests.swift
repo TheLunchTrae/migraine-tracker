@@ -75,7 +75,7 @@ struct ScreenTests {
       for daysLater in 0..<migraineCount {
         let start = firstDay.addingTimeInterval(86400 * Double(daysLater))
         let dose = Dose(
-          medicationID: CommonMedication.sumatriptan.id, time: start, painBefore: 8,
+          medicationID: CommonMedication.sumatriptan.id, time: start, helped: true, painBefore: 8,
           painAfter: painAfter)
         log.save(Migraine(start: start, timeZone: .gmt, doses: [dose]))
       }

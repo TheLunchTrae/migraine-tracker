@@ -135,7 +135,7 @@ func addingACauseThatExistsReusesIt(name: String) throws {
 }
 
 @Test(arguments: [true, false, nil])
-func timeToReliefIsSavedOnlyForADoseThatHelped(helped: Bool?) {
+func painAfterAndTimeToReliefAreSavedOnlyForADoseThatHelped(helped: Bool?) {
   var log = MigraineLog()
   var saved = migraine()
   saved.doses = [
@@ -147,7 +147,7 @@ func timeToReliefIsSavedOnlyForADoseThatHelped(helped: Bool?) {
   let dose = log.migraines[0].doses[0]
   #expect(dose.minutesToRelief == (helped == true ? 45 : nil))
   #expect(dose.painBefore == 6)
-  #expect(dose.painAfter == 7)
+  #expect(dose.painAfter == (helped == true ? 7 : nil))
 }
 
 @Test func aTreatmentIsLoggedOncePerDayWithoutAMigraine() {
