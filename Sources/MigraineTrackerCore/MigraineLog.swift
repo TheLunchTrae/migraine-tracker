@@ -132,7 +132,7 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     kind.builtInItems + self[kind].map(\.item)
   }
 
-  private func item(_ id: ItemID, in kind: ItemKind) -> Item? {
+  func item(_ id: ItemID, in kind: ItemKind) -> Item? {
     everyItem(in: kind).first { $0.id == id }
   }
 
@@ -141,7 +141,12 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   }
 
   private func sorted(_ items: [Item]) -> [Item] {
-    items.sorted { Self.comparable($0.name) < Self.comparable($1.name) }
+    items.sorted { Self.isOrdered($0, before: $1) }
+  }
+
+  /// By name, then by ID so that the order is always the same.
+  static func isOrdered(_ first: Item, before second: Item) -> Bool {
+    (comparable(first.name), first.id.rawValue) < (comparable(second.name), second.id.rawValue)
   }
 
   private static func trimmed(_ name: String) -> String {
