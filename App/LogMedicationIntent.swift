@@ -33,7 +33,8 @@ struct LogMedicationIntent: AppIntent {
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let taken = try SpokenMedication(
-      medication.item, amount: amount, unit: unit?.doseUnit, time: time, now: .now,
+      medication.item, amount: amount ?? medication.amount?.total,
+      unit: amount == nil ? medication.amount?.unit : unit?.doseUnit, time: time, now: .now,
       timeZone: .current)
     let reply = try taken.log(in: store)
     return .result(dialog: "\(reply)")

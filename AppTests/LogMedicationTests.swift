@@ -39,6 +39,29 @@ struct LogMedicationTests {
         == [last, last, DoseAmount(strength: 25, unit: .milligrams)])
   }
 
+  @Test(arguments: [
+    "sumatriptan 50 mg", "Imitrex 50 milligrams", "50mg of sumatriptan",
+  ])
+  func aListedDoseCanBeSaidWithTheMedication(name: String) throws {
+    let store = self.store()
+    let item = try #require(store.siriItems(matching: name, in: .medication).only)
+    #expect(item.item == sumatriptan)
+    #expect(item.amount == DoseAmount(strength: 50, unit: .milligrams))
+    #expect(store.siriItems(for: [item.id], in: .medication) == [item])
+  }
+
+  @Test func aMedicationSaidWithoutADoseHasNone() throws {
+    let item = try #require(store().siriItems(matching: "Imitrex", in: .medication).only)
+    #expect(item.item == sumatriptan)
+    #expect(item.amount == nil)
+  }
+
+  /// Apple allows an app 1,000 phrases, counting each value one can include.
+  @Test func whatSiriIsOfferedStaysWithinApplesLimit() {
+    let medications = store().suggestedSiriItems(.medication).map { 1 + $0.synonyms.count }
+    #expect(medications.reduce(0, +) <= 940)
+  }
+
   @Test func aMedicationTakenDuringAMigraineIsLoggedWithIt() throws {
     let store = self.store()
     store.read()
@@ -112,4 +135,8 @@ struct LogMedicationTests {
       try say(sumatriptan, to: store(isLocked: true))
     }
   }
+}
+
+extension Array {
+  fileprivate var only: Element? { count == 1 ? self[0] : nil }
 }

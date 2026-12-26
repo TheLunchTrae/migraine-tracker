@@ -164,8 +164,8 @@ struct SiriEntryTests {
       $0.chosenMedicationIDs = [CommonMedication.sumatriptan.id]
     }
     #expect(
-      unlocked.suggestedSiriItems(.medication).map(\.item.id)
-        == ItemKind.medication.builtInItems.map(\.id))
+      Set(unlocked.suggestedSiriItems(.medication).map(\.item.id))
+        == Set(ItemKind.medication.builtInItems.map(\.id)))
 
     let locked = MigraineStore(file: file, isProtectedDataAvailable: { false })
     locked.read()

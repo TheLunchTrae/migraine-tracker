@@ -179,5 +179,5 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     }
   }
 
-  var item: Item { Item(id: id, name: name, brandNames: brandNames) }
+  public var item: Item { Item(id: id, name: name, brandNames: brandNames) }
 }
