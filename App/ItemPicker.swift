@@ -74,6 +74,7 @@ private struct ItemPicker: View {
   let onAdd: (ItemID) -> Void
 
   @Environment(MigraineStore.self) private var store
+  @State private var search = ""
   @State private var isAdding = false
   @State private var addedID: ItemID?
   @State private var renamedItem: Item?
@@ -82,47 +83,133 @@ private struct ItemPicker: View {
   var body: some View {
     List {
       if let log = store.log {
-        Section(kind.customTitle) {
-          ForEach(log.customItems(kind, including: inUse)) { item in
-            row(item)
-              .swipeActions {
-                if !inUse.contains(item.id) {
-                  Button("Remove", role: .destructive) { remove(item) }
+        let customItems = log.customItems(kind, including: inUse).matching(search)
+        let builtInSections = matchingBuiltInSections(log)
+        if !isSearching || !customItems.isEmpty {
+          Section(kind.customTitle) {
+            ForEach(customItems) { item in
+              row(item)
+                .swipeActions {
+                  if !inUse.contains(item.id) {
+                    Button("Remove", role: .destructive) { remove(item) }
+                  }
+                  Button("Rename") { renamedItem = item }
                 }
-                Button("Rename") { renamedItem = item }
-              }
-          }
-          Button(kind.addTitle, systemImage: "plus") { isAdding = true }
-        }
-        switch kind {
-        case .cause:
-          Section("Common Causes") {
-            ForEach(kind.builtInItems, content: row)
-          }
-        case .medication:
-          ForEach(medicationGroups, id: \.self) { group in
-            Section(group.title) {
-              ForEach(group.items, content: row)
             }
+            if !isSearching { addButton }
+          }
+        }
+        if kind == .medication, !isSearching {
+          medicationsToShow(log, isEmpty: builtInSections.isEmpty)
+        }
+        ForEach(builtInSections) { section in
+          Section(section.title) {
+            ForEach(section.items, content: row)
+          }
+        }
+        if isSearching {
+          Section {
+            if customItems.isEmpty, builtInSections.isEmpty {
+              Text("No matches.")
+                .foregroundStyle(.secondary)
+            }
+            addButton
           }
         }
       }
     }
     .navigationTitle(kind.title)
+    .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+    .autocorrectionDisabled()
     .sheet(isPresented: $isAdding, onDismiss: useAddedItem) {
-      ItemNameForm(kind: kind, item: nil) { addedID = $0 }
+      ItemNameForm(kind: kind, item: nil, suggestedName: search) { addedID = $0 }
     }
     .sheet(item: $renamedItem) { ItemNameForm(kind: kind, item: $0) { _ in } }
     .saveFailureAlert(isPresented: $saveFailed)
   }
 
+  private var isSearching: Bool {
+    !search.allSatisfy(\.isWhitespace)
+  }
+
+  private var addButton: some View {
+    Button(kind.addTitle, systemImage: "plus") { isAdding = true }
+  }
+
+  private func matchingBuiltInSections(_ log: MigraineLog) -> [BuiltInSection] {
+    let sections =
+      switch kind {
+      case .cause:
+        [BuiltInSection(title: "Common Causes", items: kind.builtInItems.matching(search))]
+      case .medication:
+        medicationGroups.map {
+          BuiltInSection(
+            title: $0.title, items: log.medications(in: $0, including: inUse, matching: search))
+        }
+      }
+    return sections.filter { !$0.items.isEmpty }
+  }
+
+  private func medicationsToShow(_ log: MigraineLog, isEmpty: Bool) -> some View {
+    Section {
+      NavigationLink("Choose Medications to Show") { SettingsView() }
+    } footer: {
+      Text(medicationsToShowHint(log, isEmpty: isEmpty))
+    }
+  }
+
+  private func medicationsToShowHint(_ log: MigraineLog, isEmpty: Bool) -> String {
+    if !log.listsOnlyChosenMedications {
+      "You can shorten this list to the medications you take."
+    } else if isEmpty {
+      "You haven’t chosen any yet. You can still search for any medication."
+    } else {
+      "Search to find medications that aren’t shown."
+    }
+  }
+
   private func row(_ item: Item) -> some View {
-    let isSelected = kind == .cause && inUse.contains(item.id)
-    return Button {
+    ItemRow(
+      item: item, search: search, isSelected: kind == .cause && inUse.contains(item.id)
+    ) {
       onTap(item.id)
-    } label: {
+    }
+  }
+
+  private func useAddedItem() {
+    if let addedID {
+      search = ""
+      onAdd(addedID)
+    }
+    addedID = nil
+  }
+
+  private func remove(_ item: Item) {
+    do {
+      try store.change { $0.removeItem(item.id, from: kind) }
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
+struct ItemRow: View {
+  let item: Item
+  let search: String
+  let isSelected: Bool
+  let onTap: () -> Void
+
+  var body: some View {
+    Button(action: onTap) {
       HStack {
-        Text(item.name)
+        VStack(alignment: .leading) {
+          Text(item.name)
+          if let matchedBrandName = item.brandName(matching: search) {
+            Text(matchedBrandName)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        }
         Spacer()
         if isSelected {
           Image(systemName: "checkmark")
@@ -135,19 +222,13 @@ private struct ItemPicker: View {
     .foregroundStyle(.primary)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
+}
 
-  private func useAddedItem() {
-    if let addedID { onAdd(addedID) }
-    addedID = nil
-  }
+private struct BuiltInSection: Identifiable {
+  let title: String
+  let items: [Item]
 
-  private func remove(_ item: Item) {
-    do {
-      try store.change { $0.removeItem(item.id, from: kind) }
-    } catch {
-      saveFailed = true
-    }
-  }
+  var id: String { title }
 }
 
 private struct ItemNameForm: View {
@@ -161,11 +242,13 @@ private struct ItemNameForm: View {
   @State private var name: String
   @State private var saveFailed = false
 
-  init(kind: ItemKind, item: Item?, onSave: @escaping (ItemID) -> Void) {
+  init(
+    kind: ItemKind, item: Item?, suggestedName: String = "", onSave: @escaping (ItemID) -> Void
+  ) {
     self.kind = kind
     self.item = item
     self.onSave = onSave
-    _name = State(initialValue: item?.name ?? "")
+    _name = State(initialValue: item?.name ?? suggestedName)
   }
 
   var body: some View {

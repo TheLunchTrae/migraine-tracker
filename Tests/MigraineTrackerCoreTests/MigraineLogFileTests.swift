@@ -29,6 +29,8 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
             painBefore: 8, painAfter: 0, minutesToRelief: 90)
         ]))
     log.logTreatment(medication, on: CalendarDay(year: 2026, month: 12, day: 10))
+    log.listsOnlyChosenMedications = true
+    log.chosenMedicationIDs = [CommonMedication.sumatriptan.id]
     try file.write(log)
     #expect(try file.read() == log)
   }
@@ -69,6 +71,23 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     #expect(migraine.timeZone.identifier == "America/New_York")
     #expect(log.items(migraine.causeIDs, in: .cause).map(\.name) == ["Poor Sleep", "Red Wine"])
     #expect(log.treatmentDays == [CalendarDay(year: 2026, month: 12, day: 1)])
+    #expect(!log.listsOnlyChosenMedications)
+    #expect(log.chosenMedicationIDs.isEmpty)
+  }
+}
+
+/// The choice was added to version 1 of the file under these names.
+@Test func theSavedChoiceOfMedicationsStillReads() throws {
+  try withFile { file in
+    let saved = """
+      {"version":1,"log":{"migraines":[],"treatments":[],"customCauses":[],"medications":[],\
+      "listedMedications":{"onlyChosen":true,"chosenIDs":["sumatriptan"]}}}
+      """
+    try file.write(MigraineLog())
+    try Data(saved.utf8).write(to: file.url)
+    let log = try file.read()
+    #expect(log.listsOnlyChosenMedications)
+    #expect(log.chosenMedicationIDs == [CommonMedication.sumatriptan.id])
   }
 }
 

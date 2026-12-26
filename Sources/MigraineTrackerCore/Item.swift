@@ -4,6 +4,24 @@ import Foundation
 public struct Item: Identifiable, Hashable, Sendable {
   public let id: ItemID
   public let name: String
+  let brandNames: [String]
+
+  init(id: ItemID, name: String, brandNames: [String] = []) {
+    self.id = id
+    self.name = name
+    self.brandNames = brandNames
+  }
+
+  /// The brand that makes a search find this item, or nil when its own name already does.
+  public func brandName(matching search: String) -> String? {
+    guard !Self.matches(name, search) else { return nil }
+    return brandNames.first { Self.matches($0, search) }
+  }
+
+  fileprivate static func matches(_ name: String, _ search: String) -> Bool {
+    let search = MigraineLog.comparable(MigraineLog.trimmed(search))
+    return search.isEmpty || MigraineLog.comparable(name).contains(search)
+  }
 }
 
 public struct ItemID: RawRepresentable, Hashable, Codable, Sendable {
@@ -11,6 +29,14 @@ public struct ItemID: RawRepresentable, Hashable, Codable, Sendable {
 
   public init(rawValue: String) {
     self.rawValue = rawValue
+  }
+}
+
+extension Sequence<Item> {
+  /// The items with the search text anywhere in their names or brand names, or all of them when
+  /// it's blank.
+  public func matching(_ search: String) -> [Item] {
+    filter { Item.matches($0.name, search) || $0.brandName(matching: search) != nil }
   }
 }
 
