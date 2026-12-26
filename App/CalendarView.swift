@@ -7,6 +7,7 @@ struct CalendarView: View {
   let timeZone: TimeZone
   @Binding var selectedDay: CalendarDay
   @Binding var form: LogForm?
+  @Binding var isShowingSettings: Bool
 
   @Environment(MigraineStore.self) private var store
   @State private var saveFailed = false
@@ -57,13 +58,10 @@ struct CalendarView: View {
     .navigationTitle("Migraines")
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
-        NavigationLink {
-          SettingsView()
-        } label: {
-          Label("Settings", systemImage: "gearshape")
-        }
+        Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
       }
     }
+    .navigationDestination(isPresented: $isShowingSettings) { SettingsView() }
     .saveFailureAlert(isPresented: $saveFailed)
   }
 

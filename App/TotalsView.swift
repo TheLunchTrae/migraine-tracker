@@ -7,8 +7,7 @@ struct TotalsView: View {
 
   @Environment(MigraineStore.self) private var store
   @State private var choice = PeriodChoice.pastMonth
-  @State private var customStart: Date
-  @State private var customEnd: Date
+  @State private var customDates = CustomDates()
 
   private enum PeriodChoice: CaseIterable {
     case pastWeek
@@ -26,13 +25,6 @@ struct TotalsView: View {
       case .custom: "Custom"
       }
     }
-  }
-
-  init(now: Date, timeZone: TimeZone) {
-    self.now = now
-    self.timeZone = timeZone
-    _customStart = State(initialValue: now.addingTimeInterval(-29 * 86400))
-    _customEnd = State(initialValue: now)
   }
 
   var body: some View {
@@ -75,13 +67,34 @@ struct TotalsView: View {
       }
       if choice == .custom {
         DatePicker(
-          "From", selection: $customStart, in: ...customEnd, displayedComponents: .date)
+          "From", selection: customStart, in: ...customDates.end(now: now),
+          displayedComponents: .date)
         DatePicker(
-          "To", selection: $customEnd, in: customStart...max(customStart, customEnd, now),
+          "To", selection: customEnd, in: customDates.start(now: now)...latestCustomEnd,
           displayedComponents: .date)
       }
     }
     .environment(\.timeZone, timeZone)
+  }
+
+  private var customStart: Binding<Date> {
+    Binding {
+      customDates.start(now: now)
+    } set: {
+      customDates.chooseStart($0)
+    }
+  }
+
+  private var customEnd: Binding<Date> {
+    Binding {
+      customDates.end(now: now)
+    } set: {
+      customDates.chooseEnd($0, now: now)
+    }
+  }
+
+  private var latestCustomEnd: Date {
+    max(customDates.start(now: now), customDates.end(now: now), now)
   }
 
   @ViewBuilder
@@ -138,7 +151,8 @@ struct TotalsView: View {
     case .allTime: .allTime
     case .custom:
       .custom(
-        CalendarDay(customStart, in: timeZone), CalendarDay(customEnd, in: timeZone))
+        CalendarDay(customDates.start(now: now), in: timeZone),
+        CalendarDay(customDates.end(now: now), in: timeZone))
     }
   }
 

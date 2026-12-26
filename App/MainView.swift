@@ -11,6 +11,8 @@ struct MainView: View {
   @State private var tab = MainTab.calendar
   @State private var isChoosingWhatToAdd = false
   @State private var form: LogForm?
+  @State private var isShowingSettings = false
+  @ScaledMetric private var addChoiceIconWidth = 28.0
 
   private enum MainTab {
     case calendar
@@ -46,7 +48,8 @@ struct MainView: View {
       Tab("Calendar", systemImage: "calendar", value: .calendar) {
         NavigationStack {
           CalendarView(
-            log: log, now: now, timeZone: timeZone, selectedDay: $selectedDay, form: $form)
+            log: log, now: now, timeZone: timeZone, selectedDay: $selectedDay, form: $form,
+            isShowingSettings: $isShowingSettings)
         }
       }
       Tab("Totals", systemImage: "chart.bar.xaxis", value: .totals) {
@@ -94,7 +97,7 @@ struct MainView: View {
       }
     }
     .buttonStyle(.plain)
-    .labelReservedIconWidth(28)
+    .labelReservedIconWidth(addChoiceIconWidth)
     .padding(.horizontal)
     .padding(.vertical, 8)
     .frame(minWidth: 200)
@@ -128,7 +131,9 @@ struct MainView: View {
   }
 
   /// The day selected on the calendar counts only while the calendar is showing.
-  private var dayToAddTo: CalendarDay { tab == .calendar ? selectedDay : today }
+  private var dayToAddTo: CalendarDay {
+    tab == .calendar && !isShowingSettings ? selectedDay : today
+  }
 
   private func refresh() {
     updateToday()
