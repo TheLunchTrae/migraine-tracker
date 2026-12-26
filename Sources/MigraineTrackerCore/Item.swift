@@ -14,6 +14,14 @@ public struct ItemID: RawRepresentable, Hashable, Codable, Sendable {
   }
 }
 
+extension Sequence<Item> {
+  /// The items with the search text anywhere in their names, or all of them when it's blank.
+  public func matching(_ search: String) -> [Item] {
+    let search = MigraineLog.comparable(MigraineLog.trimmed(search))
+    return filter { search.isEmpty || MigraineLog.comparable($0.name).contains(search) }
+  }
+}
+
 public enum ItemKind: Sendable {
   case cause
   case medication
