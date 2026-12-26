@@ -8,6 +8,10 @@ struct MigraineRow: View {
   var body: some View {
     VStack(alignment: .leading) {
       Text(times)
+      if let painLevel = migraine.painLevel {
+        Text("Pain \(painLevel) of \(Migraine.painLevels.upperBound)")
+          .font(.subheadline)
+      }
       if !causes.isEmpty {
         Text(causes.map(\.name).formatted(.list(type: .and)))
           .font(.subheadline)

@@ -13,7 +13,8 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     #expect(try file.read() == MigraineLog())
     var log = MigraineLog()
     let used = try add("Red Wine", to: &log)
-    log.save(Migraine(start: .now, timeZone: .gmt, causeIDs: [used, CommonCause.stress.id]))
+    log.save(
+      Migraine(start: .now, timeZone: .gmt, painLevel: 7, causeIDs: [used, CommonCause.stress.id]))
     log.save(
       Migraine(start: .now.addingTimeInterval(-7200.5), end: .now, timeZone: .gmt))
     log.removeCause(used)
@@ -36,6 +37,7 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     let log = try file.read()
     let migraine = try #require(log.migraines.first)
     #expect(migraine.end == migraine.start.addingTimeInterval(7200))
+    #expect(migraine.painLevel == nil)
     #expect(migraine.timeZone.identifier == "America/New_York")
     #expect(log.causes(migraine.causeIDs).map(\.name) == ["Poor Sleep", "Red Wine"])
   }

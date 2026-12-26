@@ -7,16 +7,21 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
   public var end: Date?
   /// Where the migraine was logged. Its days and times stay the same after traveling.
   public let timeZoneIdentifier: String
+  /// From `painLevels`. Nil when it wasn't rated, which isn't the same as no pain.
+  public var painLevel: Int?
   public var causeIDs: Set<CauseID>
+
+  public static let painLevels = 1...10
 
   public init(
     id: UUID = UUID(), start: Date, end: Date? = nil, timeZone: TimeZone,
-    causeIDs: Set<CauseID> = []
+    painLevel: Int? = nil, causeIDs: Set<CauseID> = []
   ) {
     self.id = id
     self.start = start
     self.end = end
     self.timeZoneIdentifier = timeZone.identifier
+    self.painLevel = painLevel
     self.causeIDs = causeIDs
   }
 

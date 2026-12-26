@@ -1,3 +1,3 @@
 Placeholder description. Unnamed Migraine Tracker is an iPhone app for keeping track of your migraines.
 
-This is an early build. Choose a day on the calendar, add when a migraine started and ended, and pick its likely causes from a list you can add to.
+This is an early build. Choose a day on the calendar, add when a migraine started and ended, rate the pain from 1 to 10, and pick its likely causes from a list you can add to.

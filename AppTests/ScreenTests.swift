@@ -67,7 +67,7 @@ struct ScreenTests {
       let wine = log.addCause(named: "Red Wine")
       log.save(
         Migraine(
-          start: .now.addingTimeInterval(-90000), timeZone: .current,
+          start: .now.addingTimeInterval(-90000), timeZone: .current, painLevel: 7,
           causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self))))
     }
     return store
