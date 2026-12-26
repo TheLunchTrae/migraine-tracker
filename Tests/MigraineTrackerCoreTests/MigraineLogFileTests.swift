@@ -24,8 +24,9 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
         start: .now, timeZone: .gmt,
         doses: [
           Dose(
-            medicationID: medication, time: .now,
-            amount: DoseAmount(strength: 37.5, unit: .milligrams, count: 2))
+            medicationID: medication, time: .now, helped: true,
+            amount: DoseAmount(strength: 37.5, unit: .milligrams, count: 2),
+            painBefore: 8, painAfter: 0, minutesToRelief: 90)
         ]))
     log.logTreatment(medication, on: CalendarDay(year: 2026, month: 12, day: 10))
     try file.write(log)
@@ -41,7 +42,10 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
       "start":"2026-12-10T20:00:00Z","end":"2026-12-10T22:00:00Z",\
       "timeZoneIdentifier":"America/New_York","causeIDs":["poor-sleep","custom-1"],\
       "doses":[{"id":"0B9D7C1E-52E4-4E0C-8E43-6F0B5D1F7A22","medicationID":"custom-2",\
-      "time":"2026-12-10T20:30:00Z","helped":true}]}],\
+      "time":"2026-12-10T20:30:00Z","helped":true},\
+      {"id":"3C5E8F10-7B2A-4D69-A1C4-9E8D7C6B5A40","medicationID":"custom-2",\
+      "time":"2026-12-10T21:00:00Z","helped":true,"painBefore":8,"painAfter":0,\
+      "minutesToRelief":45}]}],\
       "treatments":[{"id":"7A1C2B64-93D5-4C57-8A0E-2D3E4F5A6B70","medicationID":"eptinezumab",\
       "day":{"year":2026,"month":12,"day":1}}],\
       "customCauses":[{"id":"custom-1","name":"Red Wine","isHidden":true}],\
@@ -53,7 +57,15 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     let migraine = try #require(log.migraines.first)
     #expect(migraine.end == migraine.start.addingTimeInterval(7200))
     #expect(migraine.painLevel == nil)
-    #expect(migraine.doses.map(\.helped) == [true])
+    let dose = try #require(migraine.doses.first)
+    #expect(dose.helped == true)
+    #expect(dose.painBefore == nil)
+    #expect(dose.painAfter == nil)
+    #expect(dose.minutesToRelief == nil)
+    let ratedDose = try #require(migraine.doses.last)
+    #expect(ratedDose.painBefore == 8)
+    #expect(ratedDose.painAfter == 0)
+    #expect(ratedDose.minutesToRelief == 45)
     #expect(migraine.timeZone.identifier == "America/New_York")
     #expect(log.items(migraine.causeIDs, in: .cause).map(\.name) == ["Poor Sleep", "Red Wine"])
     #expect(log.treatmentDays == [CalendarDay(year: 2026, month: 12, day: 1)])
