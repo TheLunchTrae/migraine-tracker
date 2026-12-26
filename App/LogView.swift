@@ -3,8 +3,6 @@ import MigraineTrackerCore
 import SwiftUI
 
 struct LogView: View {
-  var testBuild = TestBuildIdentity(infoDictionary: Bundle.main.infoDictionary ?? [:])
-
   @Environment(MigraineStore.self) private var store
   @Environment(\.scenePhase) private var scenePhase
   @State private var now = Date.now
@@ -120,14 +118,6 @@ struct LogView: View {
         }
         Button("Add Migraine", action: addMigraine)
         Button("Add Treatment", action: addTreatment)
-      }
-      if let testBuild {
-        Section("Test Build") {
-          LabeledContent("Version", value: testBuild.versionAndBuild)
-          Link(destination: testBuild.commitURL) {
-            LabeledContent("Commit", value: testBuild.shortCommit)
-          }
-        }
       }
     }
   }
