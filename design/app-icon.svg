@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <g id="half">
+      <g fill="#fff8ff">
+        <circle cx="398" cy="300" r="92" />
+        <circle cx="308" cy="392" r="96" />
+        <circle cx="262" cy="520" r="98" />
+        <circle cx="308" cy="646" r="96" />
+        <circle cx="400" cy="730" r="88" />
+        <path d="M398 208H446Q490 208 490 252V774Q490 818 446 818H400L340 700L220 520L330 330Z" />
+      </g>
+      <g fill="none" stroke="#992b91" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M400 318C404 372 366 408 314 400" />
+        <path d="M490 462C424 456 392 486 388 536C384 578 346 598 296 582" />
+        <path d="M330 700C376 708 412 684 416 634" />
+      </g>
+    </g>
+  </defs>
+  <rect width="1024" height="1024" fill="#992b91" />
+  <use href="#half" />
+  <use href="#half" transform="matrix(-1 0 0 1 1024 0)" />
+</svg>
