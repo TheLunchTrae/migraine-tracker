@@ -37,3 +37,7 @@ version. Add it for the second one.
 "Unnamed Migraine Tracker" is a placeholder. Change `APP_DISPLAY_NAME` in the project's build
 settings, `name.txt` and `description.txt` in `app-store/en-US`, `README.md` and `website`. The
 bundle identifiers, App Group and target names don't depend on it.
+
+The website's address is in `site_url` in `website/zensical.toml`, and in `privacy-policy-url.txt` and
+`support-url.txt` in `app-store/en-US`. The custom domain itself is set in the repository's Pages
+settings.
