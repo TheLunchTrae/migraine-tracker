@@ -32,10 +32,10 @@ struct TreatmentForm: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          Button(role: .cancel) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save") {
+          Button("Save", systemImage: "checkmark", role: .confirm) {
             saveAndDismiss { $0.setAmount(treatment.amount, ofTreatment: treatment.id) }
           }
         }

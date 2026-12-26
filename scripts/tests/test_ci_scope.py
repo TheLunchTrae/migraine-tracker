@@ -12,7 +12,7 @@ MODULE = runpy.run_path(str(SCRIPTS / "ci-scope"))
 DOCUMENTATION = ["README.md", "AGENTS.md", ".github/CODEOWNERS",
                  "app-store/en-US/description.txt", "website/docs/privacy.md",
                  "docs/publishing.md"]
-CODE = ["App/LogView.swift", ".github/workflows/check.yml",
+CODE = ["App/MainView.swift", ".github/workflows/check.yml",
         "scripts/test-ios", ".swift-format", "docs-old/index.md", "README.md.bak"]
 
 

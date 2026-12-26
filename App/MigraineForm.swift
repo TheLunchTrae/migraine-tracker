@@ -54,11 +54,13 @@ struct MigraineForm: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          Button(role: .cancel) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save") { saveAndDismiss { $0.save(migraine) } }
-            .disabled(!migraine.hasValidTimes)
+          Button("Save", systemImage: "checkmark", role: .confirm) {
+            saveAndDismiss { $0.save(migraine) }
+          }
+          .disabled(!migraine.hasValidTimes)
         }
       }
     }

@@ -9,7 +9,7 @@ import UIKit
 struct ScreenTests {
   @Test func theCalendarMarksDaysWithMigrainesAndFitsTheList() async throws {
     let store = try storeWithSamples()
-    let window = try await show(LogView().environment(store))
+    let window = try await show(MainView().environment(store))
     let calendar = try #require(window.firstDescendant(UICalendarView.self))
     #expect(calendar.bounds.height > 250)
 
@@ -21,6 +21,22 @@ struct ScreenTests {
     #expect(calendar.delegate?.calendarView?(calendar, decorationFor: treatmentComponents) != nil)
     let distantDay = DateComponents(year: 2001, month: 1, day: 1)
     #expect(calendar.delegate?.calendarView?(calendar, decorationFor: distantDay) == nil)
+  }
+
+  @Test func addingKeepsTheTabThatWasShowing() async throws {
+    let window = try await show(MainView().environment(try storeWithSamples()))
+    let tabs = try #require(window.rootViewController?.firstDescendant(UITabBarController.self))
+    let calendar = try #require(tabs.selectedTab)
+    let add = try #require(tabs.tabs.last)
+    #expect(tabs.presentedViewController == nil)
+
+    if tabs.delegate?.tabBarController?(tabs, shouldSelectTab: add) ?? true {
+      tabs.selectedTab = add
+      tabs.delegate?.tabBarController?(tabs, didSelectTab: add, previousTab: calendar)
+    }
+    try await Task.sleep(for: .seconds(1))
+    #expect(tabs.selectedTab?.identifier == calendar.identifier)
+    #expect(tabs.presentedViewController != nil)
   }
 
   @Test func theCalendarFollowsTheTimeZoneBackADay() async throws {
@@ -145,6 +161,17 @@ extension UIView {
   fileprivate func firstDescendant<View: UIView>(_ type: View.Type) -> View? {
     for subview in subviews {
       if let match = subview as? View ?? subview.firstDescendant(type) { return match }
+    }
+    return nil
+  }
+}
+
+extension UIViewController {
+  fileprivate func firstDescendant<Controller: UIViewController>(_ type: Controller.Type)
+    -> Controller?
+  {
+    for child in children {
+      if let match = child as? Controller ?? child.firstDescendant(type) { return match }
     }
     return nil
   }
