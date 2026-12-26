@@ -149,11 +149,11 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     (comparable(first.name), first.id.rawValue) < (comparable(second.name), second.id.rawValue)
   }
 
-  private static func trimmed(_ name: String) -> String {
+  static func trimmed(_ name: String) -> String {
     name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
   }
 
-  private static func comparable(_ name: String) -> String {
+  static func comparable(_ name: String) -> String {
     name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
   }
 }
