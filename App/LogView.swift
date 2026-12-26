@@ -44,6 +44,17 @@ struct LogView: View {
           Button("Add Migraine", systemImage: "plus", action: addMigraine)
         }
       }
+      .toolbar {
+        if store.log != nil {
+          ToolbarItem(placement: .topBarLeading) {
+            NavigationLink {
+              SettingsView()
+            } label: {
+              Label("Settings", systemImage: "gearshape")
+            }
+          }
+        }
+      }
     }
     .sheet(item: $form) { form in
       switch form {
