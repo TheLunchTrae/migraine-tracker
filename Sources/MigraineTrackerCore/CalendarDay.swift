@@ -28,10 +28,13 @@ public struct CalendarDay: Hashable, Comparable, Codable, Sendable {
     return calendar.date(from: components) ?? time
   }
 
-  func end(in timeZone: TimeZone) -> Date {
-    let calendar = Self.calendar(in: timeZone)
-    let start = calendar.startOfDay(for: date(atTimeOf: .distantPast, in: timeZone))
-    return calendar.date(byAdding: .day, value: 1, to: start) ?? start
+  public func start(in timeZone: TimeZone) -> Date {
+    Self.calendar(in: timeZone).startOfDay(for: date(atTimeOf: .distantPast, in: timeZone))
+  }
+
+  /// The first moment of the next day.
+  public func end(in timeZone: TimeZone) -> Date {
+    adding(1, .day).start(in: timeZone)
   }
 
   public static func < (left: Self, right: Self) -> Bool {
@@ -40,15 +43,20 @@ public struct CalendarDay: Hashable, Comparable, Codable, Sendable {
 
   /// Every day from `first` to `last`, or only `first` when `last` is earlier.
   static func days(from first: Self, through last: Self) -> [Self] {
-    let calendar = calendar(in: .gmt)
-    var days = [first]
-    while let latest = days.last, latest < last,
-      let next = calendar.date(
-        byAdding: .day, value: 1, to: latest.date(atTimeOf: .distantPast, in: .gmt))
-    {
-      days.append(Self(next, in: .gmt))
-    }
-    return days
+    (0...max(0, first.daysUntil(last))).map { first.adding($0, .day) }
+  }
+
+  /// Keeps to the last day of a shorter month, so a month before March 31 is the end of February.
+  func adding(_ value: Int, _ component: Calendar.Component) -> Self {
+    let date = Self.calendar(in: .gmt).date(
+      byAdding: component, value: value, to: start(in: .gmt))
+    return date.map { Self($0, in: .gmt) } ?? self
+  }
+
+  func daysUntil(_ later: Self) -> Int {
+    Self.calendar(in: .gmt).dateComponents(
+      [.day], from: start(in: .gmt), to: later.start(in: .gmt)
+    ).day ?? 0
   }
 
   private static func calendar(in timeZone: TimeZone) -> Calendar {

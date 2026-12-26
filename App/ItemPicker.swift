@@ -225,7 +225,7 @@ private struct ItemNameForm: View {
 }
 
 extension CommonMedication.Group {
-  fileprivate var title: String {
+  var title: String {
     switch self {
     case .triptan: "Triptans"
     case .analgesic: "Pain Relievers"

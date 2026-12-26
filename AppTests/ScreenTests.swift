@@ -49,14 +49,11 @@ struct ScreenTests {
     func picture(migraineDays: Set<CalendarDay>, treatmentDays: Set<CalendarDay>) async throws
       -> Data?
     {
-      let window = try await show(
-        MonthCalendar(
+      try await self.picture(
+        of: MonthCalendar(
           migraineDays: migraineDays, treatmentDays: treatmentDays,
           today: CalendarDay(year: 2026, month: 12, day: 12), timeZone: .gmt,
           selectedDay: .constant(CalendarDay(year: 2026, month: 12, day: 12))))
-      return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-      }.pngData()
     }
     let unmarked = try await picture(migraineDays: [], treatmentDays: [])
     #expect(try await picture(migraineDays: [], treatmentDays: []) == unmarked)
@@ -67,6 +64,48 @@ struct ScreenTests {
       try await picture(migraineDays: marked, treatmentDays: marked),
     ]
     #expect(Set(pictures).count == pictures.count)
+  }
+
+  @Test func theChartsDrawMigrainesAndPain() async throws {
+    let firstDay = CalendarDay(year: 2026, month: 12, day: 10).start(in: .gmt)
+    func sampleTotals(migraineCount: Int, painAfter: Int) -> Totals {
+      var log = MigraineLog()
+      log.logTreatment(
+        CommonMedication.eptinezumab.id, on: CalendarDay(year: 2026, month: 12, day: 10))
+      for daysLater in 0..<migraineCount {
+        let start = firstDay.addingTimeInterval(86400 * Double(daysLater))
+        let dose = Dose(
+          medicationID: CommonMedication.sumatriptan.id, time: start, painBefore: 8,
+          painAfter: painAfter)
+        log.save(Migraine(start: start, timeZone: .gmt, doses: [dose]))
+      }
+      return log.totals(
+        for: .allTime, now: firstDay.addingTimeInterval(86400 * 4), timeZone: .gmt)
+    }
+    func migraines(_ count: Int) async throws -> Data? {
+      let totals = sampleTotals(migraineCount: count, painAfter: 2)
+      let days = try #require(totals.days)
+      return try await picture(
+        of: MigraineChart(points: totals.migraineTrend, days: days, timeZone: .gmt))
+    }
+    func pain(after: Int) async throws -> Data? {
+      let totals = sampleTotals(migraineCount: 2, painAfter: after)
+      return try await picture(
+        of: ReliefChart(trend: .pain, points: totals.reliefTrend, timeZone: .gmt))
+    }
+    let twoMigraines = try await migraines(2)
+    #expect(try await migraines(2) == twoMigraines)
+    #expect(try await migraines(3) != twoMigraines)
+    let lowPain = try await pain(after: 2)
+    #expect(try await pain(after: 2) == lowPain)
+    #expect(try await pain(after: 6) != lowPain)
+  }
+
+  private func picture(of view: some View) async throws -> Data? {
+    let window = try await show(view)
+    return UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }.pngData()
   }
 
   private func storeWithSamples() throws -> MigraineStore {
