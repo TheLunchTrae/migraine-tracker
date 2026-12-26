@@ -6,6 +6,7 @@ import UIKit
 struct MonthCalendar: UIViewRepresentable {
   let markedDays: Set<CalendarDay>
   let today: CalendarDay
+  let timeZone: TimeZone
   @Binding var selectedDay: CalendarDay
 
   func makeCoordinator() -> Coordinator {
@@ -14,19 +15,19 @@ struct MonthCalendar: UIViewRepresentable {
 
   func makeUIView(context: Context) -> UICalendarView {
     let view = UICalendarView()
-    view.calendar = Self.gregorian
     view.delegate = context.coordinator
     view.selectionBehavior = UICalendarSelectionSingleDate(delegate: context.coordinator)
     view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    show(in: view)
+    show(in: view, datesChanged: true)
     return view
   }
 
   func updateUIView(_ view: UICalendarView, context: Context) {
     let previous = context.coordinator.calendar
     context.coordinator.calendar = self
-    if previous.today != today || previous.selectedDay != selectedDay {
-      show(in: view)
+    let datesChanged = previous.today != today || previous.timeZone != timeZone
+    if datesChanged || previous.selectedDay != selectedDay {
+      show(in: view, datesChanged: datesChanged)
     }
     let changedDays = previous.markedDays.symmetricDifference(markedDays)
     if !changedDays.isEmpty {
@@ -46,22 +47,25 @@ struct MonthCalendar: UIViewRepresentable {
 
   /// UIKit raises an exception for a selection outside the available dates, so the selection is
   /// cleared while they change.
-  private func show(in view: UICalendarView) {
+  private func show(in view: UICalendarView, datesChanged: Bool) {
     let selection = view.selectionBehavior as? UICalendarSelectionSingleDate
-    let earliest = Self.gregorian.date(from: DateComponents(year: 2000)) ?? .distantPast
-    let startOfToday = Self.gregorian.date(from: today.components) ?? .now
-    let latest = Self.gregorian.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
-    let available = DateInterval(start: earliest, end: latest.addingTimeInterval(-1))
-    if view.availableDateRange != available {
+    if datesChanged {
+      let gregorian = gregorian
+      let earliest = gregorian.date(from: DateComponents(year: 2000)) ?? .distantPast
+      let startOfToday = gregorian.date(from: today.components) ?? .now
+      let tomorrow = gregorian.date(byAdding: .day, value: 1, to: startOfToday) ?? startOfToday
       selection?.setSelected(nil, animated: false)
-      view.availableDateRange = available
+      view.calendar = gregorian
+      view.availableDateRange = DateInterval(
+        start: earliest, end: tomorrow.addingTimeInterval(-1))
     }
     selection?.setSelected(selectedDay.components, animated: false)
   }
 
-  private static var gregorian: Calendar {
+  private var gregorian: Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.locale = .current
+    calendar.timeZone = timeZone
     calendar.firstWeekday = Calendar.current.firstWeekday
     return calendar
   }

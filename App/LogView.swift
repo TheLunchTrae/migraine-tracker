@@ -1,3 +1,4 @@
+import Combine
 import MigraineTrackerCore
 import SwiftUI
 
@@ -7,8 +8,16 @@ struct LogView: View {
   @Environment(MigraineStore.self) private var store
   @Environment(\.scenePhase) private var scenePhase
   @State private var now = Date.now
+  @State private var timeZone = TimeZone.current
   @State private var selectedDay = CalendarDay(.now, in: .current)
-  @State private var editedMigraine: Migraine?
+  @State private var form: PresentedForm?
+
+  private struct PresentedForm: Identifiable {
+    let migraine: Migraine
+    let isNew: Bool
+
+    var id: Migraine.ID { migraine.id }
+  }
 
   var body: some View {
     NavigationStack {
@@ -28,24 +37,25 @@ struct LogView: View {
         }
       }
     }
-    .sheet(item: $editedMigraine) { MigraineForm(migraine: $0) }
+    .sheet(item: $form) { MigraineForm(migraine: $0.migraine, isNew: $0.isNew) }
     .onChange(of: scenePhase, initial: true) {
       if scenePhase == .active { refresh() }
     }
+    .onReceive(clockChanges) { _ in updateToday() }
   }
 
   private func list(_ log: MigraineLog) -> some View {
     List {
       Section {
         MonthCalendar(
-          markedDays: log.days(now: now), today: CalendarDay(now, in: .current),
+          markedDays: log.days(now: now), today: today, timeZone: timeZone,
           selectedDay: $selectedDay)
       }
       Section(title(of: selectedDay)) {
         let migraines = log.migraines(on: selectedDay, now: now)
         ForEach(migraines) { migraine in
           Button {
-            editedMigraine = migraine
+            form = PresentedForm(migraine: migraine, isNew: false)
           } label: {
             MigraineRow(migraine: migraine, causes: log.causes(migraine.causeIDs))
           }
@@ -83,19 +93,34 @@ struct LogView: View {
   }
 
   private func title(of day: CalendarDay) -> String {
-    day.date(atTimeOf: now, in: .current).formatted(date: .complete, time: .omitted)
+    day.date(atTimeOf: now, in: timeZone)
+      .formatted(Date.FormatStyle(date: .complete, time: .omitted, timeZone: timeZone))
   }
 
   private func addMigraine() {
-    now = .now
-    editedMigraine = Migraine(on: selectedDay, now: now, timeZone: .current)
+    updateToday()
+    form = PresentedForm(
+      migraine: Migraine(on: selectedDay, now: now, timeZone: timeZone), isNew: true)
   }
 
   private func refresh() {
-    let wasOnToday = selectedDay == CalendarDay(now, in: .current)
-    now = .now
-    let today = CalendarDay(now, in: .current)
-    selectedDay = wasOnToday ? today : min(selectedDay, today)
+    updateToday()
     store.read()
+  }
+
+  private var today: CalendarDay { CalendarDay(now, in: timeZone) }
+
+  private var clockChanges: some Publisher<Notification, Never> {
+    NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+      .merge(with: NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange))
+      .receive(on: DispatchQueue.main)
+  }
+
+  /// Follows today when it was selected, and never leaves a future day selected.
+  private func updateToday() {
+    let wasOnToday = selectedDay == today
+    now = .now
+    timeZone = .current
+    selectedDay = wasOnToday ? today : min(selectedDay, today)
   }
 }

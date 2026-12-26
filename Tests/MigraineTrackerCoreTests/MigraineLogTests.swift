@@ -91,3 +91,17 @@ func addingACauseThatExistsReusesIt(name: String) throws {
   log.save(migraine(causes: [removed, CommonCause.stress.id]))
   #expect(log.migraines[0].causeIDs == [CommonCause.stress.id])
 }
+
+@Test func aRemovedCauseFreesItsNameOnceNoMigraineHasIt() throws {
+  var log = MigraineLog()
+  let removed = try add("Wine", to: &log)
+  let other = try add("Red Wine", to: &log)
+  let saved = migraine(causes: [removed])
+  log.save(saved)
+  log.removeCause(removed)
+  let renamedWhileUsed = log.renameCause(other, to: "Wine")
+  #expect(!renamedWhileUsed)
+  log.deleteMigraine(saved.id)
+  let renamedAfterward = log.renameCause(other, to: "Wine")
+  #expect(renamedAfterward)
+}

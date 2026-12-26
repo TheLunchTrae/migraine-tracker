@@ -28,6 +28,12 @@ public struct CalendarDay: Hashable, Comparable, Sendable {
     return calendar.date(from: components) ?? time
   }
 
+  func end(in timeZone: TimeZone) -> Date {
+    let calendar = Self.calendar(in: timeZone)
+    let start = calendar.startOfDay(for: date(atTimeOf: .distantPast, in: timeZone))
+    return calendar.date(byAdding: .day, value: 1, to: start) ?? start
+  }
+
   public static func < (left: Self, right: Self) -> Bool {
     (left.year, left.month, left.day) < (right.year, right.month, right.day)
   }

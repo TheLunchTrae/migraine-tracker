@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MigraineForm: View {
   private let original: Migraine
+  private let isNew: Bool
 
   @Environment(MigraineStore.self) private var store
   @Environment(\.dismiss) private var dismiss
@@ -11,8 +12,9 @@ struct MigraineForm: View {
   @State private var isConfirmingDeletion = false
   @State private var saveFailed = false
 
-  init(migraine: Migraine) {
+  init(migraine: Migraine, isNew: Bool) {
     original = migraine
+    self.isNew = isNew
     _migraine = State(initialValue: migraine)
   }
 
@@ -61,7 +63,7 @@ struct MigraineForm: View {
     Section {
       DatePicker("Start", selection: $migraine.start, in: ...max(now, migraine.start))
       Toggle("Still Going", isOn: isStillGoing)
-      if let end = Binding($migraine.end) {
+      if migraine.end != nil {
         DatePicker("End", selection: end, in: ...max(now, end.wrappedValue))
       }
     } footer: {
@@ -76,6 +78,15 @@ struct MigraineForm: View {
     .environment(\.timeZone, migraine.timeZone)
   }
 
+  /// Has a fallback because the End picker can read it once more while Still Going removes it.
+  private var end: Binding<Date> {
+    Binding {
+      migraine.end ?? now
+    } set: {
+      migraine.end = $0
+    }
+  }
+
   private var isStillGoing: Binding<Bool> {
     Binding {
       migraine.end == nil
@@ -83,10 +94,6 @@ struct MigraineForm: View {
       now = .now
       migraine.end = isStillGoing ? nil : now
     }
-  }
-
-  private var isNew: Bool {
-    store.log?.migraines.contains { $0.id == original.id } != true
   }
 
   private var causeNames: String {

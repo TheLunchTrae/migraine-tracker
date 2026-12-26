@@ -20,10 +20,38 @@ struct ScreenTests {
     capture(window, "log")
   }
 
+  @Test func theCalendarFollowsTheTimeZoneBackADay() async throws {
+    func calendar(day: Int, in timeZone: String) throws -> MonthCalendar {
+      let today = CalendarDay(year: 2026, month: 12, day: day)
+      return MonthCalendar(
+        markedDays: [], today: today, timeZone: try #require(TimeZone(identifier: timeZone)),
+        selectedDay: .constant(today))
+    }
+    let window = try await show(calendar(day: 12, in: "America/New_York"))
+    let host = try #require(window.rootViewController as? UIHostingController<MonthCalendar>)
+    host.rootView = try calendar(day: 11, in: "America/Los_Angeles")
+    try await Task.sleep(for: .seconds(1))
+
+    let view = try #require(window.firstDescendant(UICalendarView.self))
+    #expect(view.calendar.timeZone.identifier == "America/Los_Angeles")
+    let selection = view.selectionBehavior as? UICalendarSelectionSingleDate
+    #expect(selection?.selectedDate?.day == 11)
+    let lastDay = view.calendar.dateComponents([.month, .day], from: view.availableDateRange.end)
+    #expect(lastDay == DateComponents(month: 12, day: 11))
+  }
+
   @Test func temporaryCaptures() async throws {
     let store = try storeWithSamples()
     let migraine = try #require(store.log?.migraines.first)
-    capture(try await show(MigraineForm(migraine: migraine).environment(store)), "edit")
+    let form = try await show(MigraineForm(migraine: migraine, isNew: false).environment(store))
+    capture(form, "edit")
+    capture(form, "editagain")
+    let pastDay = CalendarDay(year: 2026, month: 12, day: 8)
+    let new = try await show(
+      MigraineForm(migraine: Migraine(on: pastDay, now: .now, timeZone: .current), isNew: true)
+        .environment(store))
+    capture(new, "new")
+    capture(new, "newagain")
     capture(
       try await show(
         NavigationStack { CausePicker(selection: .constant(migraine.causeIDs)) }
@@ -39,8 +67,8 @@ struct ScreenTests {
       let wine = log.addCause(named: "Red Wine")
       log.save(
         Migraine(
-          start: .now.addingTimeInterval(-90000), end: .now.addingTimeInterval(-1200),
-          timeZone: .current, causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self))))
+          start: .now.addingTimeInterval(-90000), timeZone: .current,
+          causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self))))
     }
     return store
   }
@@ -65,7 +93,7 @@ struct ScreenTests {
     let text = Array(data.base64EncodedString())
     print("CAPTURE-BEGIN \(name)")
     for start in stride(from: 0, to: text.count, by: 1000) {
-      print("CAPTURE " + String(text[start..<min(start + 1000, text.count)]))
+      print("\nCAPTURE \(start) " + String(text[start..<min(start + 1000, text.count)]))
     }
     print("CAPTURE-END \(name)")
   }

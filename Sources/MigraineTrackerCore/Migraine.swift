@@ -21,13 +21,16 @@ public struct Migraine: Identifiable, Codable, Equatable, Sendable {
   }
 
   /// A starting point for logging a migraine on a day: still going if the day is today, and an
-  /// hour long otherwise.
+  /// hour within the day otherwise.
   public init(on day: CalendarDay, now: Date, timeZone: TimeZone) {
     let isToday = day == CalendarDay(now, in: timeZone)
-    let start = day.date(atTimeOf: now, in: timeZone)
-    self.init(
-      start: isToday ? now : start, end: isToday ? nil : start.addingTimeInterval(3600),
-      timeZone: timeZone)
+    guard !isToday else {
+      self.init(start: now, timeZone: timeZone)
+      return
+    }
+    let end = min(
+      day.date(atTimeOf: now, in: timeZone).addingTimeInterval(3600), day.end(in: timeZone))
+    self.init(start: end.addingTimeInterval(-3600), end: end, timeZone: timeZone)
   }
 
   public var timeZone: TimeZone { TimeZone(identifier: timeZoneIdentifier) ?? .gmt }

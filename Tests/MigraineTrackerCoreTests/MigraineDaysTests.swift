@@ -67,6 +67,14 @@ private func december(_ days: Int...) -> [CalendarDay] {
   #expect(migraine.hasValidTimes)
 }
 
+@Test func aNewMigraineOnAPastDayStaysWithinItLateAtNight() throws {
+  let day = CalendarDay(year: 2026, month: 12, day: 8)
+  let now = try date("2026-12-10T23:30:00-05:00")
+  let migraine = Migraine(on: day, now: now, timeZone: newYork)
+  #expect(migraine.days(now: now) == [day])
+  #expect(migraine.hasValidTimes)
+}
+
 @Test func theEndHasToBeInALaterMinuteThanTheStart() throws {
   let start = try date("2026-12-10T20:00:10-05:00")
   func hasValidTimes(secondsLater: Double) -> Bool {

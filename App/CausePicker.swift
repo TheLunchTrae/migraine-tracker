@@ -94,7 +94,7 @@ private struct CauseNameForm: View {
             .onSubmit(save)
         } footer: {
           if isTaken {
-            Text("Another cause already has this name.")
+            Text("A cause already has this name. If you removed it, you can add it again.")
           }
         }
       }

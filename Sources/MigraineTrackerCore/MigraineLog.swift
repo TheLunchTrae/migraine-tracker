@@ -23,10 +23,12 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     } else {
       migraines.append(saved)
     }
+    forgetUnusedRemovedCauses()
   }
 
   public mutating func deleteMigraine(_ id: Migraine.ID) {
     migraines.removeAll { $0.id == id }
+    forgetUnusedRemovedCauses()
   }
 
   public var commonCauses: [Cause] { CommonCause.allCases.map(\.cause) }
@@ -69,11 +71,13 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   /// Stops offering a cause. Migraines that already have it keep it.
   public mutating func removeCause(_ id: CauseID) {
     guard let index = customCauses.firstIndex(where: { $0.id == id }) else { return }
-    if migraines.contains(where: { $0.causeIDs.contains(id) }) {
-      customCauses[index].isHidden = true
-    } else {
-      customCauses.remove(at: index)
-    }
+    customCauses[index].isHidden = true
+    forgetUnusedRemovedCauses()
+  }
+
+  private mutating func forgetUnusedRemovedCauses() {
+    let used = Set(migraines.flatMap(\.causeIDs))
+    customCauses.removeAll { $0.isHidden && !used.contains($0.id) }
   }
 
   private func cause(_ id: CauseID) -> Cause? {
