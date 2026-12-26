@@ -60,6 +60,54 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     }
   }
 
+  /// U.S. brands, for search only, including some no longer sold. Each has exactly this medication's
+  /// ingredients, so brands that add another are left out, and Excedrin, which is sold in several
+  /// formulas, is listed by product. Botox is part of its medication's name.
+  var brandNames: [String] {
+    switch self {
+    case .acetaminophen: ["Tylenol", "Panadol"]
+    case .acetaminophenAspirinCaffeine: ["Excedrin Migraine", "Excedrin Extra Strength"]
+    case .almotriptan: ["Axert"]
+    case .amitriptyline: ["Elavil", "Endep"]
+    case .aspirin: ["Bayer Aspirin", "Bufferin", "Ecotrin", "Vazalore"]
+    case .atenolol: ["Tenormin"]
+    case .atogepant: ["Qulipta"]
+    case .candesartan: ["Atacand"]
+    case .celecoxib: ["Celebrex", "Elyxyb"]
+    case .diclofenac: ["Cambia", "Cataflam", "Voltaren", "Voltaren XR", "Zipsor", "Zorvolex"]
+    case .dihydroergotamine: ["Atzumi", "Brekiya", "D.H.E. 45", "DHE-45", "Migranal", "Trudhesa"]
+    case .divalproex: ["Depakote", "Depakote ER", "Depakote Sprinkle"]
+    case .eletriptan: ["Relpax"]
+    case .eptinezumab: ["Vyepti"]
+    case .erenumab: ["Aimovig"]
+    case .fremanezumab: ["Ajovy"]
+    case .frovatriptan: ["Frova"]
+    case .galcanezumab: ["Emgality"]
+    case .ibuprofen: ["Advil", "Advil Migraine", "Motrin", "Motrin IB"]
+    case .lasmiditan: ["Reyvow"]
+    case .metoprolol: ["Kapspargo Sprinkle", "Lopressor", "Toprol-XL", "Toprol XL"]
+    case .nadolol: ["Corgard"]
+    case .naproxen: ["Aleve", "Anaprox", "Anaprox DS", "Naprelan", "Naprosyn", "EC-Naprosyn"]
+    case .naratriptan: ["Amerge"]
+    case .onabotulinumtoxinA: []
+    case .propranolol: ["Inderal", "Inderal LA", "Inderal XL", "InnoPran XL"]
+    case .rimegepant: ["Nurtec ODT"]
+    case .rizatriptan: ["Maxalt", "Maxalt-MLT", "RizaFilm"]
+    case .sumatriptan:
+      [
+        "Imitrex", "Alsuma", "Onzetra Xsail", "Sumavel DosePro", "Tosymra", "Zecuity",
+        "Zembrace SymTouch",
+      ]
+    case .timolol: ["Blocadren"]
+    case .topiramate: ["Topamax", "Eprontia", "Qudexy XR", "Trokendi XR"]
+    case .ubrogepant: ["Ubrelvy"]
+    case .valproate: ["Depacon", "Depakene"]
+    case .venlafaxine: ["Effexor", "Effexor XR"]
+    case .zavegepant: ["Zavzpret"]
+    case .zolmitriptan: ["Zomig", "Zomig-ZMT"]
+    }
+  }
+
   /// Rimegepant is taken both to treat a migraine and to prevent them.
   public var groups: Set<Group> {
     switch self {
@@ -131,5 +179,5 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     }
   }
 
-  var item: Item { Item(id: id, name: name) }
+  var item: Item { Item(id: id, name: name, brandNames: brandNames) }
 }
