@@ -1,7 +1,7 @@
 import MigraineTrackerCore
 import SwiftUI
 
-/// Rows for recording how much was taken. Nothing is chosen until someone chooses it.
+/// Rows for recording how much was taken.
 struct AmountPicker: View {
   @Binding var amount: DoseAmount?
 
