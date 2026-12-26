@@ -5,8 +5,9 @@ code and correct the text.
 
 ## Checks
 
-Run `bash scripts/check` from the repository root. It names what this machine had to skip; the
-[Development](wiki/Developer-Development.md#checks) wiki page has the toolchain.
+Run `bash scripts/check` from the repository root. It names what this machine had to skip: formatting
+and the core package need Swift 6.4, and the app needs macOS with Xcode 27.1.
+`bash scripts/swift-style format` applies formatting.
 
 When you report results, name the Xcode version and simulator used and list what was skipped or
 still needs a device.
@@ -22,9 +23,9 @@ Store copy changes.
 - Leave the version, build number, signing settings and `dev.traejks.migraine-tracker` identifiers alone
   unless the task is to change them. The app is registered with Apple under those identifiers.
 - The app's name is a placeholder. Use `APP_DISPLAY_NAME` from the project's build settings instead
-  of writing the name in code; the [Development](wiki/Developer-Development.md#app-name) page
+  of writing the name in code; [Publishing](docs/publishing.md#renaming-the-app)
   lists the other places it appears.
-- In the app, `app-store/`, `website/` and the user wiki pages, say what people will see the app
+- In the app, `app-store/` and `website/`, say what people will see the app
   do, not how the code does it.
 
 ## Tests
@@ -35,13 +36,12 @@ Store copy changes.
   is itself what has to stay the same.
 - Write new app tests with Swift Testing.
 - Don't add automatic retries or repeated test runs to Check. To look into a flaky test, repeat it
-  locally as the [Development](wiki/Developer-Development.md#checks) page describes.
+  locally with `bash scripts/test-ios -test-iterations 20 -run-tests-until-failure`.
 
 ## Documentation
 
-- Keep the README a short introduction. Put user, developer and maintainer documentation in
-  `wiki/`, with every page directly in that folder. The website keeps its own support and
-  privacy pages.
+- Keep the README a short introduction. The website is for the app's users, and `docs/` holds only
+  what the code can't show. There is no wiki.
 - Give each topic one home and link to it. Put plans and progress in the issue, not in
   documentation.
 

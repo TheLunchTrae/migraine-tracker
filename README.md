@@ -5,11 +5,6 @@ track anything yet.
 
 Requires iOS 27 or later.
 
-## Documentation
-
-- [Developer documentation](https://github.com/lunchbox-labs/migraine-tracker/wiki/Developer-Development)
-- [Publishing](https://github.com/lunchbox-labs/migraine-tracker/wiki/Developer-Publishing)
-
 ## License
 
 Unnamed Migraine Tracker is available under the [MIT License](LICENSE).
