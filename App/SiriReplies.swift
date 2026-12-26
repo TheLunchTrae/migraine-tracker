@@ -7,6 +7,7 @@ enum SiriFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
   case inFuture
   case endNotAfterStart
   case endWithoutStart
+  case amountNotAboveZero
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
@@ -14,6 +15,7 @@ enum SiriFailure: Error, Equatable, CustomLocalizedStringResourceConvertible {
     case .inFuture: "That time hasn’t happened yet, so nothing was logged."
     case .endNotAfterStart: "The end has to be after the start, so nothing was logged."
     case .endWithoutStart: "A migraine that has ended needs a start too, so nothing was logged."
+    case .amountNotAboveZero: "The amount has to be above zero, so nothing was logged."
     }
   }
 }

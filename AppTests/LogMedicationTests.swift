@@ -97,19 +97,18 @@ struct LogMedicationTests {
   }
 
   @Test func whatCannotBeTrueIsNotLogged() {
-    #expect(throws: SpokenMedication.Failure.amountIsNotAboveZero) {
+    #expect(throws: SiriFailure.amountNotAboveZero) {
       try SpokenMedication(sumatriptan, amount: 0, now: now, timeZone: .gmt)
     }
-    #expect(throws: SpokenMedication.Failure.timeIsInTheFuture) {
-      try SpokenMedication(
-        sumatriptan, time: now.addingTimeInterval(60), now: now, timeZone: .gmt)
+    #expect(throws: SiriFailure.inFuture) {
+      try say(sumatriptan, hoursAgo: -1, to: store())
     }
   }
 
   @Test func siriSaysSoWhenNothingCouldBeSaved() throws {
     let folder = file.url.deletingLastPathComponent()
     try Data().write(to: folder)
-    #expect(throws: SpokenMedication.Failure.notSaved) {
+    #expect(throws: SiriFailure.notSaved) {
       try say(sumatriptan, to: store(isLocked: true))
     }
   }

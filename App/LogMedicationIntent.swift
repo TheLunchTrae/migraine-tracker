@@ -3,7 +3,7 @@ import Foundation
 import MigraineTrackerCore
 
 struct LogMedicationIntent: AppIntent {
-  static let title: LocalizedStringResource = "Log a Medication"
+  static let title: LocalizedStringResource = "Log Medication"
   static let description: IntentDescription? = IntentDescription(
     "Adds a medication to the migraine you have, or to the day you took it.")
   static let authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
@@ -64,20 +64,6 @@ enum MedicationUnit: String, AppEnum {
 
 /// A medication someone told Siri they took.
 struct SpokenMedication {
-  enum Failure: Error, CustomLocalizedStringResourceConvertible {
-    case amountIsNotAboveZero
-    case timeIsInTheFuture
-    case notSaved
-
-    var localizedStringResource: LocalizedStringResource {
-      switch self {
-      case .amountIsNotAboveZero: "The amount has to be more than zero. Nothing was logged."
-      case .timeIsInTheFuture: "That time is in the future. Nothing was logged."
-      case .notSaved: "Your medication couldn’t be saved. Nothing was logged."
-      }
-    }
-  }
-
   let item: SpokenItem
   let amount: SpokenAmount?
   let time: Date
@@ -87,32 +73,25 @@ struct SpokenMedication {
   init(
     _ item: SpokenItem, amount: Double? = nil, unit: DoseAmount.Unit? = nil, time: Date? = nil,
     now: Date, timeZone: TimeZone
-  ) throws(Failure) {
+  ) throws(SiriFailure) {
     self.item = item
     self.amount = amount.flatMap { SpokenAmount($0, unit: unit) }
     self.time = time ?? now
     self.now = now
     self.timeZone = timeZone
-    if amount != nil, self.amount == nil { throw .amountIsNotAboveZero }
-    if self.time > now { throw .timeIsInTheFuture }
+    if amount != nil, self.amount == nil { throw .amountNotAboveZero }
   }
 
   /// Returns what Siri says was saved.
   @MainActor
-  func log(in store: MigraineStore) throws(Failure) -> String {
+  func log(in store: MigraineStore) throws -> String {
     let entry = SpokenEntry(
       loggedAt: now, timeZone: timeZone, kind: .medication(item, amount: amount, time: time))
-    let outcome: MigraineStore.Outcome
-    do {
-      outcome = try store.add(entry)
-    } catch {
-      throw .notSaved
-    }
-    switch outcome {
+    switch try store.addFromSiri(entry) {
     case .added(.dose(let dose, _)):
       return reply(
         id: dose.id, medicationID: dose.medicationID, saved: dose.amount,
-        place: "with your migraine, \(moment)", log: store.log)
+        place: "with your migraine \(moment)", log: store.log)
     case .added(.treatment(let treatment)):
       return reply(
         id: treatment.id, medicationID: treatment.medicationID, saved: treatment.amount,
@@ -120,7 +99,7 @@ struct SpokenMedication {
     case .waiting:
       return waitingReply(asksAboutName: store.problems.contains { $0.id == entry.id })
     case .added(.migraine), .added(.endedMigraine), .noMigraineToEnd:
-      throw .notSaved
+      throw SiriFailure.notSaved
     }
   }
 
@@ -148,10 +127,10 @@ struct SpokenMedication {
   private func waitingReply(asksAboutName: Bool) -> String {
     let what = [item.name, amount?.text].compactMap(\.self).joined(separator: ", ")
     var sentences = [
-      "Kept \(what), \(moment).",
+      "Saved \(what), \(moment).",
       asksAboutName
         ? "It isn’t logged yet. The app will ask about “\(item.name)” when you open it."
-        : "Open the app to finish logging it.",
+        : SiriReplies.waiting,
     ]
     if amount == nil {
       sentences.append("If you logged an amount for it before, the last one will be used.")
@@ -170,9 +149,7 @@ struct SpokenMedication {
   }
 
   private var moment: String {
-    let clockTime = time.formatted(
-      Date.FormatStyle(date: .omitted, time: .shortened, timeZone: timeZone))
-    return "\(day) at \(clockTime)"
+    SiriReplies.moment(time, in: timeZone, now: now)
   }
 }
 

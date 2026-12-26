@@ -22,5 +22,13 @@ struct SiriShortcuts: AppShortcutsProvider {
       ],
       shortTitle: "End Migraine",
       systemImageName: "checkmark")
+    AppShortcut(
+      intent: LogMedicationIntent(),
+      phrases: [
+        "Log \(\.$medication) in \(.applicationName)",
+        "Log a medication in \(.applicationName)",
+      ],
+      shortTitle: "Log Medication",
+      systemImageName: "pills")
   }
 }
