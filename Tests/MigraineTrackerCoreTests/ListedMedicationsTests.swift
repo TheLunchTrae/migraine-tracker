@@ -62,6 +62,16 @@ private let everyMedication = Set(CommonMedication.allCases.map(\.id))
   #expect(log.chosenMedicationIDs == [CommonMedication.sumatriptan.id])
 }
 
+@Test func addingACommonMedicationByNameListsIt() throws {
+  var log = MigraineLog()
+  let sumatriptan = try add("Sumatriptan", to: .medication, in: &log)
+  #expect(log.chosenMedicationIDs.isEmpty)
+  log.listsOnlyChosenMedications = true
+  let naproxen = try add("naproxen", to: .medication, in: &log)
+  #expect(listed(in: log) == [naproxen])
+  #expect(!listed(in: log).contains(sumatriptan))
+}
+
 @Test func medicationsSomeoneAddedAreAlwaysListed() throws {
   var log = MigraineLog()
   log.listsOnlyChosenMedications = true

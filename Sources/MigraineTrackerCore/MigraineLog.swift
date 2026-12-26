@@ -107,6 +107,8 @@ public struct MigraineLog: Codable, Equatable, Sendable {
     if let existing = itemID(named: name, in: kind) {
       if let index = self[kind].firstIndex(where: { $0.id == existing }) {
         self[kind][index].isHidden = false
+      } else if kind == .medication, listsOnlyChosenMedications {
+        chosenMedicationIDs.insert(existing)
       }
       return existing
     }
