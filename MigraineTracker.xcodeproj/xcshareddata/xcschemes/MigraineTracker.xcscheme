@@ -47,10 +47,6 @@
                ReferencedContainer = "container:MigraineTracker.xcodeproj">
             </BuildableReference>
          </TestableReference>
-         <TestableReference skipped = "NO">
-            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "A00000000000000000000050" BuildableName = "ProbeUITests.xctest" BlueprintName = "ProbeUITests" ReferencedContainer = "container:MigraineTracker.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

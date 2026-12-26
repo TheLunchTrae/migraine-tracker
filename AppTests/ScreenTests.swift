@@ -28,7 +28,7 @@ struct ScreenTests {
     let tabs = try #require(window.rootViewController?.firstDescendant(UITabBarController.self))
     let calendar = try #require(tabs.selectedTab)
     let add = try #require(tabs.tabs.last)
-    #expect(window.rootViewController?.presentedViewController == nil)
+    #expect(tabs.presentedViewController == nil)
 
     if tabs.delegate?.tabBarController?(tabs, shouldSelectTab: add) ?? true {
       tabs.selectedTab = add
@@ -36,7 +36,7 @@ struct ScreenTests {
     }
     try await Task.sleep(for: .seconds(1))
     #expect(tabs.selectedTab?.identifier == calendar.identifier)
-    #expect(window.rootViewController?.presentedViewController != nil)
+    #expect(tabs.presentedViewController != nil)
   }
 
   @Test func theCalendarFollowsTheTimeZoneBackADay() async throws {
