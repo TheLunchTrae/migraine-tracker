@@ -28,10 +28,6 @@ struct MainView: View {
         ProgressView()
       }
     }
-    .confirmationDialog("Add", isPresented: $isChoosingWhatToAdd) {
-      Button("Migraine", action: addMigraine)
-      Button("Treatment", action: addTreatment)
-    }
     .sheet(item: $form) { form in
       switch form {
       case .migraine(let migraine, let isNew): MigraineForm(migraine: migraine, isNew: isNew)
@@ -62,6 +58,10 @@ struct MainView: View {
         Color(.systemGroupedBackground).ignoresSafeArea()
       }
       .accessibilityHint("Choose a migraine or a treatment.")
+      .popover(isPresented: $isChoosingWhatToAdd) {
+        addChoices
+          .presentationCompactAdaptation(.popover)
+      }
     }
     .tabBarMinimizeBehavior(.onScrollDown)
   }
@@ -79,6 +79,27 @@ struct MainView: View {
     }
   }
 
+  private var addChoices: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Button(action: addMigraine) {
+        Label("Migraine", systemImage: "brain.head.profile")
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(.rect)
+      }
+      Divider()
+      Button(action: addTreatment) {
+        Label("Treatment", systemImage: "pills.fill")
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+          .contentShape(.rect)
+      }
+    }
+    .buttonStyle(.plain)
+    .padding(.horizontal)
+    .padding(.vertical, 8)
+    .frame(minWidth: 200)
+    .fixedSize()
+  }
+
   private func unreadable(_ error: any Error) -> some View {
     ContentUnavailableView {
       Label("Can’t Open Your Log", systemImage: "exclamationmark.triangle")
@@ -94,11 +115,13 @@ struct MainView: View {
   }
 
   private func addMigraine() {
+    isChoosingWhatToAdd = false
     updateToday()
     form = .migraine(Migraine(on: dayToAddTo, now: now, timeZone: timeZone), isNew: true)
   }
 
   private func addTreatment() {
+    isChoosingWhatToAdd = false
     updateToday()
     form = .newTreatment(dayToAddTo)
   }
