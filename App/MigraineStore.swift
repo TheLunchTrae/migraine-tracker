@@ -12,12 +12,16 @@ final class MigraineStore {
   private(set) var log: MigraineLog?
   private(set) var readError: (any Error)?
   private let file: MigraineLogFile?
+  private let reloadWidgets: () -> Void
 
-  init(file: MigraineLogFile?) {
+  init(file: MigraineLogFile?, reloadWidgets: @escaping () -> Void = {}) {
     self.file = file
+    self.reloadWidgets = reloadWidgets
   }
 
+  /// Reloads the widgets too, which may have failed to read the log or be in another time zone.
   func read() {
+    defer { reloadWidgets() }
     do {
       guard let file else { throw Failure.logIsNotOpen }
       log = try file.read()
@@ -35,6 +39,7 @@ final class MigraineStore {
     let result = change(&changed)
     try file.write(changed)
     log = changed
+    reloadWidgets()
     return result
   }
 }

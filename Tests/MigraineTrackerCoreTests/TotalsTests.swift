@@ -321,3 +321,19 @@ func aPastMonthOrYearIsLongEnoughForItsOwnAverage(today: CalendarDay) {
   #expect(totals.trendInterval == .year)
   #expect(totals.migraineTrend.map(\.migraineCount) == [1, 0, 0, 1, 0, 0])
 }
+
+@Test func theMainAverageIsOverLessThanTheWholePeriod() {
+  func unit(firstDay: CalendarDay, _ period: TotalsPeriod) -> Totals.AverageUnit? {
+    log(migraine(on: firstDay)).totals(period).mainAverageUnit
+  }
+  let longAgo = day(2020, 1, 1)
+  #expect(unit(firstDay: longAgo, .pastWeek) == .day)
+  #expect(unit(firstDay: longAgo, .pastMonth) == .week)
+  #expect(unit(firstDay: longAgo, .pastYear) == .month)
+  #expect(unit(firstDay: longAgo, .allTime) == .year)
+  #expect(unit(firstDay: day(2026, 12, 21), .pastYear) == nil)
+}
+
+@Test func aSmallAverageDoesNotLookLikeNone() {
+  #expect(averageText(1.0 / 365) != averageText(0))
+}

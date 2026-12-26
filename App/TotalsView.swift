@@ -194,11 +194,6 @@ private struct MigraineTotals: View {
     }
     return "\(counted) \(missing.title) needs at least \(missing.minimumDayCount) days."
   }
-
-  private func averageText(_ average: Double) -> String {
-    if average >= 10 { return average.formatted(.number.precision(.fractionLength(0))) }
-    return average.formatted(.number.precision(.significantDigits(1...2)))
-  }
 }
 
 private struct NamedCount: Identifiable {
@@ -233,22 +228,6 @@ private struct CountSection: View {
   private func rows(_ counts: ArraySlice<NamedCount>) -> some View {
     ForEach(counts) { count in
       LabeledContent(count.name, value: count.count)
-    }
-  }
-}
-
-/// Such as "1 migraine" or "3 migraines".
-func countText(_ count: Int, _ noun: String) -> String {
-  count == 1 ? "1 \(noun)" : "\(count.formatted()) \(noun)s"
-}
-
-extension Totals.AverageUnit {
-  fileprivate var title: String {
-    switch self {
-    case .day: "Average per Day"
-    case .week: "Average per Week"
-    case .month: "Average per Month"
-    case .year: "Average per Year"
     }
   }
 }

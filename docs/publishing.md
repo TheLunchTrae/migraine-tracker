@@ -20,7 +20,7 @@ The distribution profiles must include what the targets' entitlements ask for, o
 | Identifier | Capabilities |
 | --- | --- |
 | `dev.traejks.migraine-tracker` | App Group `group.dev.traejks.migraine-tracker`; Data Protection, Complete |
-| `dev.traejks.migraine-tracker.widgets` | App Group `group.dev.traejks.migraine-tracker` |
+| `dev.traejks.migraine-tracker.widgets` | App Group `group.dev.traejks.migraine-tracker`; Data Protection, Complete, which is what hides the widgets while the iPhone is locked |
 
 ## App Store copy
 
