@@ -134,6 +134,22 @@ func addingACauseThatExistsReusesIt(name: String) throws {
   #expect(log.customItems(.medication, including: []).isEmpty)
 }
 
+@Test(arguments: [true, false, nil])
+func timeToReliefIsSavedOnlyForADoseThatHelped(helped: Bool?) {
+  var log = MigraineLog()
+  var saved = migraine()
+  saved.doses = [
+    Dose(
+      medicationID: CommonMedication.sumatriptan.id, time: start, helped: helped,
+      painBefore: 6, painAfter: 7, minutesToRelief: 45)
+  ]
+  log.save(saved)
+  let dose = log.migraines[0].doses[0]
+  #expect(dose.minutesToRelief == (helped == true ? 45 : nil))
+  #expect(dose.painBefore == 6)
+  #expect(dose.painAfter == 7)
+}
+
 @Test func aTreatmentIsLoggedOncePerDayWithoutAMigraine() {
   var log = MigraineLog()
   let day = CalendarDay(year: 2026, month: 12, day: 10)

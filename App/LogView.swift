@@ -77,6 +77,13 @@ struct LogView: View {
           migraineDays: log.days(now: now), treatmentDays: log.treatmentDays, today: today,
           timeZone: timeZone, selectedDay: $selectedDay)
       }
+      Section {
+        NavigationLink {
+          TotalsView(now: now, timeZone: timeZone)
+        } label: {
+          Label("Totals and Trends", systemImage: "chart.bar.xaxis")
+        }
+      }
       Section(title(of: selectedDay)) {
         let migraines = log.migraines(on: selectedDay, now: now)
         ForEach(migraines) { migraine in
