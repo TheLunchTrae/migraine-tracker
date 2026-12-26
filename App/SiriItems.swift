@@ -130,8 +130,10 @@ extension MigraineStore {
       + [SiriItem(id: spoken.identifier, item: spoken, synonyms: [])]
   }
 
+  /// Only the built-in items, because Apple says it may collect what App Shortcuts suggest. The
+  /// person's own names are found when Siri asks for one, or by searching in Shortcuts.
   func suggestedSiriItems(_ kind: ItemKind) -> [SiriItem] {
-    itemSource().listedItems(kind).map(SiriItem.init)
+    kind.builtInItems.map(SiriItem.init)
   }
 
   /// An empty log has only the built-in items.

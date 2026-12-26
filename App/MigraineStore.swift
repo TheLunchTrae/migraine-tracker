@@ -27,21 +27,18 @@ final class MigraineStore {
   private let waitingEntries: WaitingEntries?
   private let isProtectedDataAvailable: @MainActor () -> Bool
   private let reloadWidgets: () -> Void
-  private let updateSiriNames: () -> Void
 
-  /// `updateSiriNames` is called when the causes or medications to suggest have changed.
   init(
     file: MigraineLogFile?,
     isProtectedDataAvailable: @escaping @MainActor () -> Bool = {
       UIApplication.shared.isProtectedDataAvailable
     },
-    reloadWidgets: @escaping () -> Void = {}, updateSiriNames: @escaping () -> Void = {}
+    reloadWidgets: @escaping () -> Void = {}
   ) {
     self.file = file
     waitingEntries = file.map(WaitingEntries.init(beside:))
     self.isProtectedDataAvailable = isProtectedDataAvailable
     self.reloadWidgets = reloadWidgets
-    self.updateSiriNames = updateSiriNames
   }
 
   /// Adds the waiting entries to the log. Reloads the widgets too, which may have failed to read the
@@ -50,7 +47,7 @@ final class MigraineStore {
     defer { reloadWidgets() }
     do {
       guard let file else { throw Failure.logIsNotOpen }
-      keep(addWaitingEntries(to: try file.read(), in: file))
+      log = addWaitingEntries(to: try file.read(), in: file)
       readError = nil
     } catch {
       log = nil
@@ -65,7 +62,7 @@ final class MigraineStore {
     guard let file, var changed = log else { throw Failure.logIsNotOpen }
     let result = change(&changed)
     try file.write(changed)
-    keep(changed)
+    log = changed
     reloadWidgets()
     return result
   }
@@ -172,14 +169,5 @@ final class MigraineStore {
     }
     for id in result.addedIDs { try? waitingEntries.remove(id) }
     return changed
-  }
-
-  private func keep(_ changed: MigraineLog) {
-    let previous = log
-    log = changed
-    let namesChanged = [ItemKind.cause, .medication].contains {
-      previous?.listedItems($0) != changed.listedItems($0)
-    }
-    if namesChanged { updateSiriNames() }
   }
 }

@@ -194,13 +194,6 @@ extension MigraineLog {
     customItems(kind, including: []) + kind.builtInItems
   }
 
-  /// The items to suggest, without the medications someone chose not to list.
-  public func listedItems(_ kind: ItemKind) -> [Item] {
-    guard kind == .medication, listsOnlyChosenMedications else { return offeredItems(kind) }
-    return customItems(kind, including: [])
-      + kind.builtInItems.filter { chosenMedicationIDs.contains($0.id) }
-  }
-
   private mutating func addMedication(
     _ medication: SpokenItem, amount: DoseAmount?, time: Date, entry: SpokenEntry
   ) throws(SpokenEntry.Problem) -> AddedEntry {

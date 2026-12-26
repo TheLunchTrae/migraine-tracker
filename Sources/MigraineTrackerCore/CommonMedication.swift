@@ -60,9 +60,9 @@ public enum CommonMedication: String, CaseIterable, Sendable {
     }
   }
 
-  /// U.S. brands, for search and Siri only, including some no longer sold. Each has exactly this medication's
-  /// ingredients, so brands that add another are left out, and Excedrin, which is sold in several
-  /// formulas, is listed by product.
+  /// U.S. brands, for search and Siri only, including some no longer sold. Each has exactly this
+  /// medication's ingredients, so brands that add another are left out, and Excedrin, which is sold in
+  /// several formulas, is listed by product.
   var brandNames: [String] {
     switch self {
     case .acetaminophen: ["Tylenol", "Panadol"]

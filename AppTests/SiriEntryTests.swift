@@ -131,20 +131,25 @@ struct SiriEntryTests {
     #expect(waiting.isEmpty)
   }
 
-  @Test func siriKnowsTheItemsSomeoneAddedOnlyWhileUnlocked() throws {
+  @Test func siriFindsWhatSomeoneAddedOnlyWhileUnlockedAndNeverSuggestsIt() throws {
     let unlocked = self.store()
     unlocked.read()
     let id = try #require(try unlocked.change { $0.addItem(named: "Ginger", to: .medication) })
     let known = SpokenItem(id: id, name: "Ginger")
     #expect(unlocked.siriItems(matching: "ginger", in: .medication).map(\.item) == [known])
-    #expect(unlocked.suggestedSiriItems(.medication).map(\.item).contains(known))
+    try unlocked.change {
+      $0.listsOnlyChosenMedications = true
+      $0.chosenMedicationIDs = [CommonMedication.sumatriptan.id]
+    }
+    #expect(
+      unlocked.suggestedSiriItems(.medication).map(\.item.id)
+        == ItemKind.medication.builtInItems.map(\.id))
 
     let locked = MigraineStore(file: file, isProtectedDataAvailable: { false })
     locked.read()
     #expect(
       locked.siriItems(matching: "ginger", in: .medication).map(\.item)
         == [SpokenItem(name: "ginger")])
-    #expect(!locked.suggestedSiriItems(.medication).map(\.item).contains(known))
     #expect(
       locked.siriItems(matching: "Imitrex", in: .medication).map(\.item.id)
         == [CommonMedication.sumatriptan.id])

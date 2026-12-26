@@ -271,14 +271,11 @@ func aSpokenNameMatchesWholeNamesOnly(name: String, medications: [CommonMedicati
   #expect(saved.doses.map(\.id) == [edited.doses[0].id, taken.id])
 }
 
-@Test func suggestionsFollowTheChosenMedicationsButAnyCanBeNamed() throws {
+@Test func aMedicationThatIsNotListedCanStillBeNamed() throws {
   var log = MigraineLog()
-  let ginger = try add("Ginger", to: .medication, in: &log)
   log.listsOnlyChosenMedications = true
   log.chosenMedicationIDs = [sumatriptan]
-  #expect(log.listedItems(.medication).map(\.id) == [ginger, sumatriptan])
   #expect(log.items(named: "Aleve", in: .medication).map(\.id) == [CommonMedication.naproxen.id])
-  #expect(log.listedItems(.cause) == ItemKind.cause.builtInItems)
 }
 
 @Test(arguments: [
