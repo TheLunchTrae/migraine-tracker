@@ -2,6 +2,7 @@ import Foundation
 
 public struct MigraineLog: Codable, Equatable, Sendable {
   public private(set) var migraines: [Migraine] = []
+  public private(set) var treatments: [Treatment] = []
   private var customCauses: [CustomItem] = []
   private var medications: [CustomItem] = []
 
@@ -30,6 +31,27 @@ public struct MigraineLog: Codable, Equatable, Sendable {
 
   public mutating func deleteMigraine(_ id: Migraine.ID) {
     migraines.removeAll { $0.id == id }
+    forgetUnusedHiddenItems()
+  }
+
+  public var treatmentDays: Set<CalendarDay> {
+    Set(treatments.map(\.day))
+  }
+
+  public func treatments(on day: CalendarDay) -> [Treatment] {
+    treatments.filter { $0.day == day }
+  }
+
+  /// Does nothing when the medication is already logged for the day.
+  public mutating func logTreatment(_ medicationID: ItemID, on day: CalendarDay) {
+    guard item(medicationID, in: .medication) != nil,
+      !treatments(on: day).contains(where: { $0.medicationID == medicationID })
+    else { return }
+    treatments.append(Treatment(medicationID: medicationID, day: day))
+  }
+
+  public mutating func deleteTreatment(_ id: Treatment.ID) {
+    treatments.removeAll { $0.id == id }
     forgetUnusedHiddenItems()
   }
 
@@ -76,7 +98,9 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   }
 
   private mutating func forgetUnusedHiddenItems() {
-    let used = Set(migraines.flatMap { Array($0.causeIDs) + $0.doses.map(\.medicationID) })
+    let used = Set(
+      migraines.flatMap { Array($0.causeIDs) + $0.doses.map(\.medicationID) }
+        + treatments.map(\.medicationID))
     customCauses.removeAll { $0.isHidden && !used.contains($0.id) }
     medications.removeAll { $0.isHidden && !used.contains($0.id) }
   }

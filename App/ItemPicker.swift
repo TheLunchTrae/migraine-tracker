@@ -30,10 +30,45 @@ struct MedicationPicker: View {
   }
 }
 
+/// Logs the medication chosen for a day, without a migraine.
+struct TreatmentPicker: View {
+  let day: CalendarDay
+
+  @Environment(MigraineStore.self) private var store
+  @Environment(\.dismiss) private var dismiss
+  @State private var saveFailed = false
+
+  var body: some View {
+    NavigationStack {
+      ItemPicker(
+        kind: .medication, inUse: [], medicationGroups: [.preventive, .triptan, .otherAcute],
+        onTap: log, onAdd: log
+      )
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }
+        }
+      }
+    }
+    .saveFailureAlert(isPresented: $saveFailed)
+  }
+
+  private func log(_ id: ItemID) {
+    do {
+      try store.change { $0.logTreatment(id, on: day) }
+      dismiss()
+    } catch {
+      saveFailed = true
+    }
+  }
+}
+
 private struct ItemPicker: View {
   let kind: ItemKind
   /// The items the migraine being edited has. They can't be removed until it no longer does.
   let inUse: Set<ItemID>
+  var medicationGroups = CommonMedication.Group.allCases
   let onTap: (ItemID) -> Void
   let onAdd: (ItemID) -> Void
 
@@ -64,7 +99,7 @@ private struct ItemPicker: View {
             ForEach(kind.builtInItems, content: row)
           }
         case .medication:
-          ForEach(CommonMedication.Group.allCases, id: \.self) { group in
+          ForEach(medicationGroups, id: \.self) { group in
             Section(group.title) {
               ForEach(group.items, content: row)
             }

@@ -4,7 +4,8 @@ import UIKit
 
 /// SwiftUI's calendar can't mark days, so this wraps UIKit's.
 struct MonthCalendar: UIViewRepresentable {
-  let markedDays: Set<CalendarDay>
+  let migraineDays: Set<CalendarDay>
+  let treatmentDays: Set<CalendarDay>
   let today: CalendarDay
   let timeZone: TimeZone
   @Binding var selectedDay: CalendarDay
@@ -29,7 +30,8 @@ struct MonthCalendar: UIViewRepresentable {
     if datesChanged || previous.selectedDay != selectedDay {
       show(in: view, datesChanged: datesChanged)
     }
-    let changedDays = previous.markedDays.symmetricDifference(markedDays)
+    let changedDays = previous.migraineDays.symmetricDifference(migraineDays)
+      .union(previous.treatmentDays.symmetricDifference(treatmentDays))
     if !changedDays.isEmpty {
       view.reloadDecorations(forDateComponents: changedDays.map(\.components), animated: true)
     }
@@ -81,10 +83,25 @@ struct MonthCalendar: UIViewRepresentable {
     func calendarView(
       _ calendarView: UICalendarView, decorationFor dateComponents: DateComponents
     ) -> UICalendarView.Decoration? {
-      guard let day = CalendarDay(dateComponents), calendar.markedDays.contains(day) else {
-        return nil
+      guard let day = CalendarDay(dateComponents) else { return nil }
+      let treatmentImage = UIImage(systemName: "pills.fill")
+      return switch (calendar.migraineDays.contains(day), calendar.treatmentDays.contains(day)) {
+      case (true, false): .default(color: .tintColor, size: .large)
+      case (false, true): .image(treatmentImage, color: .secondaryLabel, size: .large)
+      case (true, true):
+        .customView { Self.symbols([UIImage(systemName: "circle.fill"), treatmentImage]) }
+      case (false, false): nil
       }
-      return .default(color: .tintColor, size: .large)
+    }
+
+    private static func symbols(_ images: [UIImage?]) -> UIView {
+      let configuration = UIImage.SymbolConfiguration(textStyle: .caption2, scale: .small)
+      let views = images.map { UIImageView(image: $0?.withConfiguration(configuration)) }
+      views.last?.tintColor = .secondaryLabel
+      let stack = UIStackView(arrangedSubviews: views)
+      stack.spacing = 2
+      stack.alignment = .center
+      return stack
     }
 
     func dateSelection(

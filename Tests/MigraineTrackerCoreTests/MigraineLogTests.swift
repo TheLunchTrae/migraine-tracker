@@ -134,6 +134,30 @@ func addingACauseThatExistsReusesIt(name: String) throws {
   #expect(log.customItems(.medication, including: []).isEmpty)
 }
 
+@Test func aTreatmentIsLoggedOncePerDayWithoutAMigraine() {
+  var log = MigraineLog()
+  let day = CalendarDay(year: 2026, month: 12, day: 10)
+  let nextDay = CalendarDay(year: 2026, month: 12, day: 11)
+  log.logTreatment(CommonMedication.eptinezumab.id, on: day)
+  log.logTreatment(CommonMedication.eptinezumab.id, on: day)
+  log.logTreatment(CommonMedication.eptinezumab.id, on: nextDay)
+  log.logTreatment(ItemID(rawValue: "custom-missing"), on: day)
+  #expect(log.treatments(on: day).map(\.medicationID) == [CommonMedication.eptinezumab.id])
+  #expect(log.treatmentDays == [day, nextDay])
+  #expect(log.days(now: start).isEmpty)
+}
+
+@Test func aRemovedMedicationKeepsItsNameUntilItsTreatmentsAreDeleted() throws {
+  var log = MigraineLog()
+  let infusion = try add("Infusion", to: .medication, in: &log)
+  log.logTreatment(infusion, on: CalendarDay(year: 2026, month: 12, day: 10))
+  log.removeItem(infusion, from: .medication)
+  #expect(log.items([infusion], in: .medication).map(\.name) == ["Infusion"])
+  log.deleteTreatment(log.treatments[0].id)
+  #expect(log.treatments.isEmpty)
+  #expect(log.items([infusion], in: .medication).isEmpty)
+}
+
 @Test func aCauseAndAMedicationCanShareAName() throws {
   var log = MigraineLog()
   let medication = try add("Caffeine", to: .medication, in: &log)

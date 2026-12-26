@@ -15,6 +15,10 @@ struct ScreenTests {
 
     let day = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: .now)
     #expect(calendar.delegate?.calendarView?(calendar, decorationFor: day) != nil)
+    let treatmentDay = try #require(store.log?.treatments.last?.day)
+    let treatmentComponents = DateComponents(
+      year: treatmentDay.year, month: treatmentDay.month, day: treatmentDay.day)
+    #expect(calendar.delegate?.calendarView?(calendar, decorationFor: treatmentComponents) != nil)
     let distantDay = DateComponents(year: 2001, month: 1, day: 1)
     #expect(calendar.delegate?.calendarView?(calendar, decorationFor: distantDay) == nil)
     capture(window, "log")
@@ -24,7 +28,8 @@ struct ScreenTests {
     func calendar(day: Int, in timeZone: String) throws -> MonthCalendar {
       let today = CalendarDay(year: 2026, month: 12, day: day)
       return MonthCalendar(
-        markedDays: [], today: today, timeZone: try #require(TimeZone(identifier: timeZone)),
+        migraineDays: [], treatmentDays: [], today: today,
+        timeZone: try #require(TimeZone(identifier: timeZone)),
         selectedDay: .constant(today))
     }
     let window = try await show(calendar(day: 12, in: "America/New_York"))
@@ -60,6 +65,9 @@ struct ScreenTests {
       try await show(
         NavigationStack { MedicationPicker(inUse: []) { _ in } }.environment(store)),
       "medications")
+    capture(
+      try await show(
+        TreatmentPicker(day: CalendarDay(.now, in: .current)).environment(store)), "treatment")
   }
 
   private func storeWithSamples() throws -> MigraineStore {
@@ -75,6 +83,11 @@ struct ScreenTests {
           start: .now.addingTimeInterval(-90000), timeZone: .current, painLevel: 7,
           causeIDs: Set([wine, CommonCause.poorSleep.id].compactMap(\.self)),
           doses: [ibuprofen].compactMap(\.self).map { Dose(medicationID: $0, time: .now) }))
+      for daysAgo in [0, 3] {
+        log.logTreatment(
+          CommonMedication.eptinezumab.id,
+          on: CalendarDay(.now.addingTimeInterval(-86400 * Double(daysAgo)), in: .current))
+      }
     }
     return store
   }

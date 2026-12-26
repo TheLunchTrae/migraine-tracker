@@ -22,6 +22,7 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     log.save(
       Migraine(
         start: .now, timeZone: .gmt, doses: [Dose(medicationID: medication, time: .now)]))
+    log.logTreatment(medication, on: CalendarDay(year: 2026, month: 12, day: 10))
     try file.write(log)
     #expect(try file.read() == log)
   }
@@ -36,6 +37,8 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
       "timeZoneIdentifier":"America/New_York","causeIDs":["poor-sleep","custom-1"],\
       "doses":[{"id":"0B9D7C1E-52E4-4E0C-8E43-6F0B5D1F7A22","medicationID":"custom-2",\
       "time":"2026-12-10T20:30:00Z","helped":true}]}],\
+      "treatments":[{"id":"7A1C2B64-93D5-4C57-8A0E-2D3E4F5A6B70","medicationID":"eptinezumab",\
+      "day":{"year":2026,"month":12,"day":1}}],\
       "customCauses":[{"id":"custom-1","name":"Red Wine","isHidden":true}],\
       "medications":[{"id":"custom-2","name":"Ibuprofen","isHidden":false}]}}
       """
@@ -48,6 +51,7 @@ private func withFile(_ body: (MigraineLogFile) throws -> Void) throws {
     #expect(migraine.doses.map(\.helped) == [true])
     #expect(migraine.timeZone.identifier == "America/New_York")
     #expect(log.items(migraine.causeIDs, in: .cause).map(\.name) == ["Poor Sleep", "Red Wine"])
+    #expect(log.treatmentDays == [CalendarDay(year: 2026, month: 12, day: 1)])
   }
 }
 

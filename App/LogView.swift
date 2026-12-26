@@ -11,12 +11,18 @@ struct LogView: View {
   @State private var timeZone = TimeZone.current
   @State private var selectedDay = CalendarDay(.now, in: .current)
   @State private var form: PresentedForm?
+  @State private var saveFailed = false
 
-  private struct PresentedForm: Identifiable {
-    let migraine: Migraine
-    let isNew: Bool
+  private enum PresentedForm: Identifiable {
+    case migraine(Migraine, isNew: Bool)
+    case treatment(CalendarDay)
 
-    var id: Migraine.ID { migraine.id }
+    var id: AnyHashable {
+      switch self {
+      case .migraine(let migraine, _): migraine.id
+      case .treatment(let day): day
+      }
+    }
   }
 
   var body: some View {
@@ -37,7 +43,13 @@ struct LogView: View {
         }
       }
     }
-    .sheet(item: $form) { MigraineForm(migraine: $0.migraine, isNew: $0.isNew) }
+    .sheet(item: $form) { form in
+      switch form {
+      case .migraine(let migraine, let isNew): MigraineForm(migraine: migraine, isNew: isNew)
+      case .treatment(let day): TreatmentPicker(day: day)
+      }
+    }
+    .saveFailureAlert(isPresented: $saveFailed)
     .onChange(of: scenePhase, initial: true) {
       if scenePhase == .active { refresh() }
     }
@@ -48,14 +60,14 @@ struct LogView: View {
     List {
       Section {
         MonthCalendar(
-          markedDays: log.days(now: now), today: today, timeZone: timeZone,
-          selectedDay: $selectedDay)
+          migraineDays: log.days(now: now), treatmentDays: log.treatmentDays, today: today,
+          timeZone: timeZone, selectedDay: $selectedDay)
       }
       Section(title(of: selectedDay)) {
         let migraines = log.migraines(on: selectedDay, now: now)
         ForEach(migraines) { migraine in
           Button {
-            form = PresentedForm(migraine: migraine, isNew: false)
+            form = .migraine(migraine, isNew: false)
           } label: {
             MigraineRow(
               migraine: migraine, causes: log.items(migraine.causeIDs, in: .cause),
@@ -64,11 +76,22 @@ struct LogView: View {
           }
           .foregroundStyle(.primary)
         }
-        if migraines.isEmpty {
-          Text("No migraines logged.")
+        let treatments = log.treatments(on: selectedDay)
+        ForEach(treatments) { treatment in
+          Label(
+            log.items([treatment.medicationID], in: .medication).first?.name ?? "",
+            systemImage: "pills.fill"
+          )
+          .swipeActions {
+            Button("Delete", role: .destructive) { delete(treatment) }
+          }
+        }
+        if migraines.isEmpty, treatments.isEmpty {
+          Text("Nothing logged.")
             .foregroundStyle(.secondary)
         }
         Button("Add Migraine", action: addMigraine)
+        Button("Add Treatment", action: addTreatment)
       }
       if let testBuild {
         Section("Test Build") {
@@ -102,8 +125,20 @@ struct LogView: View {
 
   private func addMigraine() {
     updateToday()
-    form = PresentedForm(
-      migraine: Migraine(on: selectedDay, now: now, timeZone: timeZone), isNew: true)
+    form = .migraine(Migraine(on: selectedDay, now: now, timeZone: timeZone), isNew: true)
+  }
+
+  private func addTreatment() {
+    updateToday()
+    form = .treatment(selectedDay)
+  }
+
+  private func delete(_ treatment: Treatment) {
+    do {
+      try store.change { $0.deleteTreatment(treatment.id) }
+    } catch {
+      saveFailed = true
+    }
   }
 
   private func refresh() {

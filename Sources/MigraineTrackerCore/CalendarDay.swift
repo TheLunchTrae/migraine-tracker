@@ -1,7 +1,7 @@
 import Foundation
 
 /// A date on the calendar, independent of any time zone.
-public struct CalendarDay: Hashable, Comparable, Sendable {
+public struct CalendarDay: Hashable, Comparable, Codable, Sendable {
   public let year: Int
   public let month: Int
   public let day: Int
