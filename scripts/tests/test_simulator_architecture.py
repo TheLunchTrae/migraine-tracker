@@ -12,7 +12,7 @@ class SimulatorArchitectureTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             devices = {'devices': {
-                'com.apple.CoreSimulator.SimRuntime.iOS-27-0': [{'udid': 'phone', 'name': 'iPhone', 'isAvailable': True}]}}
+                'com.apple.CoreSimulator.SimRuntime.iOS-27-1': [{'udid': 'phone', 'name': 'iPhone', 'isAvailable': True}]}}
             (root / 'xcrun').write_text('#!/usr/bin/env python3\nimport sys, json\nif sys.argv[1:3] == ["simctl", "list"]: print(' + repr(json.dumps(devices)) + ')\n')
             (root / 'xcodebuild').write_text('#!/usr/bin/env python3\nimport json, sys\nfrom pathlib import Path\nPath("arguments.json").write_text(json.dumps(sys.argv[1:]))\nsys.exit(7)\n')
             for executable in ('xcrun', 'xcodebuild'):
