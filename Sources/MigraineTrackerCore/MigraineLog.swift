@@ -5,6 +5,8 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   public private(set) var treatments: [Treatment] = []
   private var customCauses: [CustomItem] = []
   private var medications: [CustomItem] = []
+  /// Optional so that logs saved without it still open.
+  private var listedMedications: ListedMedications?
 
   public init() {}
 
@@ -63,6 +65,34 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   /// The items someone added themselves, with removed ones only if they are in `selected`.
   public func customItems(_ kind: ItemKind, including selected: Set<ItemID>) -> [Item] {
     sorted(self[kind].filter { !$0.isHidden || selected.contains($0.id) }.map(\.item))
+  }
+
+  public var listsOnlyChosenMedications: Bool {
+    get { listedMedications?.onlyChosen ?? false }
+    set {
+      listedMedications = ListedMedications(onlyChosen: newValue, chosenIDs: chosenMedicationIDs)
+    }
+  }
+
+  /// The built-in medications someone chose to list, kept while every medication is listed.
+  public var chosenMedicationIDs: Set<ItemID> {
+    get { listedMedications?.chosenIDs ?? [] }
+    set {
+      listedMedications = ListedMedications(
+        onlyChosen: listsOnlyChosenMedications, chosenIDs: newValue)
+    }
+  }
+
+  /// The group's built-in medications to list, always with those in `selected`. A search finds the
+  /// ones that aren't listed too.
+  public func medications(
+    in group: CommonMedication.Group, including selected: Set<ItemID>, matching search: String
+  ) -> [Item] {
+    guard listsOnlyChosenMedications, Self.trimmed(search).isEmpty else {
+      return group.items.matching(search)
+    }
+    let listed = chosenMedicationIDs.union(selected)
+    return group.items.filter { listed.contains($0.id) }
   }
 
   public func items(_ ids: Set<ItemID>, in kind: ItemKind) -> [Item] {
@@ -148,4 +178,9 @@ public struct MigraineLog: Codable, Equatable, Sendable {
   static func comparable(_ name: String) -> String {
     name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
   }
+}
+
+private struct ListedMedications: Codable, Equatable, Sendable {
+  var onlyChosen: Bool
+  var chosenIDs: Set<ItemID>
 }
