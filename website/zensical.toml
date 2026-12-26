@@ -2,8 +2,8 @@
 site_name = "Unnamed Migraine Tracker"
 site_description = "A migraine tracker for iPhone."
 site_url = "https://migraine-tracker.traejks.dev/"
-repo_url = "https://github.com/lunchbox-labs/migraine-tracker"
-repo_name = "lunchbox-labs/migraine-tracker"
+repo_url = "https://github.com/TheLunchTrae/migraine-tracker"
+repo_name = "TheLunchTrae/migraine-tracker"
 nav = [
   "index.md",
   "support.md",
