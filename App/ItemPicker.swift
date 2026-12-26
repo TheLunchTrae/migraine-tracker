@@ -169,7 +169,9 @@ private struct ItemPicker: View {
   }
 
   private func row(_ item: Item) -> some View {
-    ItemRow(item: item, isSelected: kind == .cause && inUse.contains(item.id)) {
+    ItemRow(
+      item: item, search: search, isSelected: kind == .cause && inUse.contains(item.id)
+    ) {
       onTap(item.id)
     }
   }
@@ -193,13 +195,21 @@ private struct ItemPicker: View {
 
 struct ItemRow: View {
   let item: Item
+  let search: String
   let isSelected: Bool
   let onTap: () -> Void
 
   var body: some View {
     Button(action: onTap) {
       HStack {
-        Text(item.name)
+        VStack(alignment: .leading) {
+          Text(item.name)
+          if let matchedBrandName = item.brandName(matching: search) {
+            Text(matchedBrandName)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
+        }
         Spacer()
         if isSelected {
           Image(systemName: "checkmark")

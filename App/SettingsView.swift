@@ -68,7 +68,10 @@ private struct MedicationChecklist: View {
         ForEach(groups, id: \.self) { group in
           Section(group.title) {
             ForEach(group.items.matching(search)) { item in
-              ItemRow(item: item, isSelected: log.chosenMedicationIDs.contains(item.id)) {
+              ItemRow(
+                item: item, search: search,
+                isSelected: log.chosenMedicationIDs.contains(item.id)
+              ) {
                 toggle(item.id)
               }
             }
