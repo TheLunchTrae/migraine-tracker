@@ -56,6 +56,7 @@ struct CalendarView: View {
     }
     .navigationTitle("Migraines")
     .toolbarTitleDisplayMode(.inlineLarge)
+    .contentMargins(.top, 8, for: .scrollContent)
     .saveFailureAlert(isPresented: $saveFailed)
   }
 
