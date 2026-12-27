@@ -48,9 +48,6 @@ struct SettingsView: View {
       }
     }
     .navigationTitle("Settings")
-    .toolbarTitleDisplayMode(
-      ProcessInfo.processInfo.arguments.contains("-before") ? .automatic : .inlineLarge
-    )
     .saveFailureAlert(isPresented: $saveFailed)
   }
 

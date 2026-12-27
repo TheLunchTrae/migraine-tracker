@@ -129,6 +129,7 @@ struct MainView: View {
       Tab("Settings", systemImage: "gearshape", value: .settings) {
         NavigationStack {
           SettingsView()
+            .toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(isPresented: $isShowingChosen) { MedicationChecklist() }
         }
       }

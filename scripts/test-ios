@@ -18,7 +18,7 @@ for runtime, devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=
         if d["name"].startswith("iPhone") and kind not in found:
             found[kind] = d["udid"]
             print("PROBE device", kind, d["name"], runtime, file=sys.stderr)
-for kind in ("duo", "phone"):
+for kind in ("phone",):
     if kind in found: print(kind, found[kind])
 ' >.build/phones
 while read -r kind id <&3; do
@@ -28,7 +28,7 @@ while read -r kind id <&3; do
   xcrun simctl install "$id" "$app"
   for page in "-log" "-log -scrolled" "-log -back" "-stats" "-stats -scrolled" "-settings" "-chosen" "-pushed" "-stats -empty"; do
     for version in "-before" "-after"; do
-      case "$kind$version$page" in phone-after-chosen | phone-after-pushed | phone-after-stats\ -empty | duo-before-log | duo-after-log | duo-after-log\ -scrolled | duo-after-stats | duo-after-settings) ;; *) continue ;; esac
+      case "$kind$version$page" in phone-after-pushed | phone-after-stats\ -empty | phone-after-settings) ;; *) continue ;; esac
       name="$kind$version$(tr -d ' ' <<<"$page")"
       box="$(xcrun simctl get_app_container "$id" "$bundle" data)"
       rm -f "$box/Documents/picture.jpg"
