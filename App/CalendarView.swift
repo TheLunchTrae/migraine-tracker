@@ -55,7 +55,9 @@ struct CalendarView: View {
       }
     }
     .navigationTitle("Migraines")
-    .toolbarTitleDisplayMode(.inlineLarge)
+    .toolbarTitleDisplayMode(
+      ProcessInfo.processInfo.arguments.contains("-before") ? .automatic : .inlineLarge
+    )
     .saveFailureAlert(isPresented: $saveFailed)
   }
 

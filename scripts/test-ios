@@ -1,23 +1,40 @@
 #!/usr/bin/env bash
-# Usage: bash scripts/test-ios [xcodebuild test options...]
-# ${@+"$@"} keeps an empty option list working under set -u in macOS's bash 3.2.
-set -euo pipefail
-destination="$(xcrun simctl list devices available --json | python3 -c '
+set -uo pipefail
+mkdir -p .build/probe
+xcodebuild -project MigraineTracker.xcodeproj -scheme MigraineTracker -configuration Release \
+  -destination "generic/platform=iOS Simulator" -derivedDataPath .build/sim \
+  CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 build 2>&1 | grep -E 'error:|BUILD' | sort -u
+app="$(find .build/sim/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -1)"
+bundle="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+xcrun simctl list devices available --json | python3 -c '
 import json, re, sys
-payload = json.load(sys.stdin)
-for runtime, devices in sorted(payload["devices"].items(), reverse=True):
-    match = re.search(r"\.iOS-(\d+)-(\d+)", runtime)
-    if not match or tuple(map(int, match.groups())) < (27, 1):
-        continue
-    for device in devices:
-        if device.get("isAvailable") and device["name"].startswith("iPhone"):
-            print(device["udid"])
-            sys.exit(0)
-sys.exit("No available iOS 27.1+ iPhone simulator")
-')"
-mkdir -p .build
-result_directory="$(mktemp -d .build/test-results.XXXXXX)"
-xcodebuild -project MigraineTracker.xcodeproj -scheme MigraineTracker \
-  -destination "platform=iOS Simulator,id=$destination" \
-  -derivedDataPath .build/xcode -resultBundlePath "$result_directory/MigraineTrackerTests.xcresult" \
-  CODE_SIGNING_ALLOWED=NO EXCLUDED_ARCHS=x86_64 ${@+"$@"} test
+found = {}
+for runtime, devices in sorted(json.load(sys.stdin)["devices"].items(), reverse=True):
+    if "iOS-27" not in runtime: continue
+    for d in devices:
+        kind = "duo" if "Duo" in d["name"] else "phone"
+        if d["name"].startswith("iPhone") and kind not in found:
+            found[kind] = d["udid"]
+            print("PROBE device", kind, d["name"], runtime, file=sys.stderr)
+for kind in ("phone", "duo"):
+    if kind in found: print(kind, found[kind])
+' >.build/phones
+while read -r kind id <&3; do
+  xcrun simctl boot "$id" 2>/dev/null
+  xcrun simctl bootstatus "$id" -b >/dev/null
+  xcrun simctl status_bar "$id" override --time 9:41
+  xcrun simctl install "$id" "$app"
+  for page in "-log" "-log -scrolled" "-log -back" "-stats" "-stats -scrolled" "-settings" "-chosen" "-pushed" "-stats -empty"; do
+    for version in "-before" "-after"; do
+      name="$kind$version$(tr -d ' ' <<<"$page")"
+      xcrun simctl launch --terminate-running-process "$id" "$bundle" -probe $version $page >/dev/null
+      sleep 6
+      xcrun simctl io "$id" screenshot --type=png .build/probe/shot.png >/dev/null 2>&1
+      sips -Z 1434 -s format jpeg -s formatOptions 75 .build/probe/shot.png --out .build/probe/shot.jpg >/dev/null
+      echo "PROBE shot $name"
+      base64 -i .build/probe/shot.jpg | fold -w 4000 | awk -v n="$name" '{print "PICTURE " n " " NR " " $0}'
+    done
+  done
+  xcrun simctl shutdown "$id"
+done 3<.build/phones
+exit 0

@@ -48,7 +48,9 @@ struct SettingsView: View {
       }
     }
     .navigationTitle("Settings")
-    .toolbarTitleDisplayMode(.inlineLarge)
+    .toolbarTitleDisplayMode(
+      ProcessInfo.processInfo.arguments.contains("-before") ? .automatic : .inlineLarge
+    )
     .saveFailureAlert(isPresented: $saveFailed)
   }
 
@@ -65,7 +67,7 @@ struct SettingsView: View {
   }
 }
 
-private struct MedicationChecklist: View {
+struct MedicationChecklist: View {
   @Environment(MigraineStore.self) private var store
   @State private var search = ""
   @State private var saveFailed = false

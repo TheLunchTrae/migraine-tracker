@@ -1,6 +1,7 @@
 import Combine
 import MigraineTrackerCore
 import SwiftUI
+import UIKit
 
 struct MainView: View {
   @Environment(MigraineStore.self) private var store
@@ -11,6 +12,8 @@ struct MainView: View {
   @State private var tab = MainTab.calendar
   @State private var isChoosingWhatToAdd = false
   @State private var form: LogForm?
+  @State private var isShowingChosen = false
+  @State private var isShowingPushed = false
   @ScaledMetric private var addChoiceIconWidth = 28.0
 
   private enum MainTab {
@@ -45,6 +48,52 @@ struct MainView: View {
       if scenePhase == .active { refresh() }
     }
     .onReceive(clockChanges) { _ in updateToday() }
+    .sheet(isPresented: $isShowingPushed) {
+      NavigationStack(path: .constant([1])) {
+        Text("Medication").navigationTitle("Medication")
+          .navigationBarTitleDisplayMode(.inline)
+          .navigationDestination(for: Int.self) { _ in SettingsView() }
+      }
+      .environment(store)
+    }
+    .task { await probe() }
+  }
+
+  private func probe() async {
+    let arguments = ProcessInfo.processInfo.arguments
+    guard arguments.contains("-probe") else { return }
+    if arguments.contains("-stats") { tab = .totals }
+    if arguments.contains("-settings") { tab = .settings }
+    if arguments.contains("-chosen") {
+      tab = .settings
+      try? await Task.sleep(for: .seconds(1))
+      isShowingChosen = true
+    }
+    if arguments.contains("-pushed") { isShowingPushed = true }
+    try? await Task.sleep(for: .seconds(2))
+    let moves: [CGFloat] =
+      arguments.contains("-scrolled") ? [300] : arguments.contains("-back") ? [300, 0] : []
+    for distance in moves {
+      let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        .flatMap(\.windows).first { $0.isKeyWindow }
+      if let scroll = window.flatMap(Self.visibleList) {
+        scroll.setContentOffset(
+          CGPoint(x: 0, y: distance - scroll.adjustedContentInset.top), animated: true)
+      }
+      try? await Task.sleep(for: .seconds(1))
+    }
+  }
+
+  private static func visibleList(_ view: UIView) -> UIScrollView? {
+    if let list = view as? UICollectionView, list.bounds.height > 300, !list.isHidden,
+      list.window != nil
+    {
+      return list
+    }
+    for subview in view.subviews.reversed() where !subview.isHidden && subview.alpha > 0 {
+      if let list = visibleList(subview) { return list }
+    }
+    return nil
   }
 
   private func tabs(_ log: MigraineLog) -> some View {
@@ -64,6 +113,7 @@ struct MainView: View {
       Tab("Settings", systemImage: "gearshape", value: .settings) {
         NavigationStack {
           SettingsView()
+            .navigationDestination(isPresented: $isShowingChosen) { MedicationChecklist() }
         }
       }
       Tab("Add", systemImage: "plus", value: .add, role: .prominent) {
