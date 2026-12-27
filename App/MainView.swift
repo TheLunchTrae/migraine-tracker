@@ -31,11 +31,15 @@ struct MainView: View {
       }
     }
     .sheet(item: $form) { form in
-      switch form {
-      case .migraine(let migraine, let isNew): MigraineForm(migraine: migraine, isNew: isNew)
-      case .newTreatment(let day): TreatmentPicker(day: day)
-      case .treatment(let treatment, let name): TreatmentForm(treatment: treatment, name: name)
+      Group {
+        switch form {
+        case .migraine(let migraine, let isNew): MigraineForm(migraine: migraine, isNew: isNew)
+        case .newTreatment(let day): TreatmentPicker(day: day)
+        case .treatment(let treatment, let name): TreatmentForm(treatment: treatment, name: name)
+        }
       }
+      // A form that opens as the add choices close can miss the store on a Mac, which crashes it.
+      .environment(store)
     }
     .onChange(of: scenePhase, initial: true) {
       if scenePhase == .active { refresh() }
