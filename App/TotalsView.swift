@@ -52,7 +52,10 @@ struct TotalsView: View {
     }
     .navigationTitle("Stats")
     .toolbarTitleDisplayMode(
-      ProcessInfo.processInfo.arguments.contains("-before") ? .automatic : .inlineLarge)
+      ProcessInfo.processInfo.arguments.contains("-before") ? .automatic : .inlineLarge
+    )
+    .contentMargins(
+      .top, ProcessInfo.processInfo.arguments.contains("-before") ? nil : 8, for: .scrollContent)
   }
 
   private func list(_ totals: Totals) -> some View {

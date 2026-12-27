@@ -26,9 +26,10 @@ while read -r kind id <&3; do
   xcrun simctl install "$id" "$app"
   for page in "-log" "-log -scrolled" "-log -back" "-stats" "-stats -scrolled" "-settings" "-chosen" "-pushed" "-stats -empty"; do
     for version in "-before" "-after"; do
+      case "$kind$version$page" in phone-before-chosen | duo-before-log | duo-before-stats | duo-before-settings | *-after*) ;; *) continue ;; esac
       name="$kind$version$(tr -d ' ' <<<"$page")"
       xcrun simctl launch --terminate-running-process "$id" "$bundle" -probe $version $page >/dev/null
-      sleep 6
+      sleep 11
       xcrun simctl io "$id" screenshot --type=png .build/probe/shot.png >/dev/null 2>&1
       sips -Z 1434 -s format jpeg -s formatOptions 75 .build/probe/shot.png --out .build/probe/shot.jpg >/dev/null
       echo "PROBE shot $name"
