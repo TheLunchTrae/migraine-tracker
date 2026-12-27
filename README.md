@@ -1,4 +1,4 @@
-# Foreache: Migraine Tracker
+# Foreache
 
 An iPhone app for keeping track of your migraines: when they happened, how painful they were,
 what may have caused them and which medications and treatments you had. It adds these up over a week,
@@ -9,4 +9,4 @@ Requires iOS 27.1 or later.
 
 ## License
 
-Foreache: Migraine Tracker is available under the [MIT License](LICENSE).
+Foreache is available under the [MIT License](LICENSE).

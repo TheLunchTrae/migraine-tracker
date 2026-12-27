@@ -1,4 +1,4 @@
-Placeholder description. Foreache: Migraine Tracker is an iPhone app for keeping track of your migraines.
+Placeholder description. Foreache is an iPhone app for keeping track of your migraines.
 
 This is an early build. Choose a day on the calendar, add when a migraine started and ended, rate the pain from 1 to 10, and pick its likely causes from a list you can add to. Keep track of the medication you took, your pain before and after it, whether it helped and how long it took, and mark the days you had a preventive treatment, such as an infusion or a monthly injection. If you take only a few medications, you can choose to list just those.
 
