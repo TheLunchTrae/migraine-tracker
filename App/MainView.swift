@@ -64,6 +64,7 @@ struct MainView: View {
       Tab("Settings", systemImage: "gearshape", value: .settings) {
         NavigationStack {
           SettingsView()
+            .toolbarTitleDisplayMode(.inlineLarge)
         }
       }
       Tab("Add", systemImage: "plus", value: .add, role: .prominent) {

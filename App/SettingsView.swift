@@ -48,7 +48,6 @@ struct SettingsView: View {
       }
     }
     .navigationTitle("Settings")
-    .toolbarTitleDisplayMode(.inlineLarge)
     .saveFailureAlert(isPresented: $saveFailed)
   }
 
