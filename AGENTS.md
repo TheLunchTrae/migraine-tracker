@@ -22,9 +22,8 @@ Store copy changes.
   reason, constraint or workaround that the code can't show. Leave useful existing comments.
 - Leave the version, build number, signing settings and `dev.traejks.migraine-tracker` identifiers alone
   unless the task is to change them. The app is registered with Apple under those identifiers.
-- The app's name is a placeholder. Use `APP_DISPLAY_NAME` from the project's build settings instead
-  of writing the name in code; [Publishing](docs/publishing.md#renaming-the-app)
-  lists the other places it appears.
+- Use `APP_DISPLAY_NAME` from the project's build settings instead of writing the app's name in code;
+  [Publishing](docs/publishing.md#renaming-the-app) lists the other places it appears.
 - In the app, `app-store/` and `website/`, say what people will see the app
   do, not how the code does it.
 
