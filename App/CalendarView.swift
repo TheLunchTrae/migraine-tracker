@@ -55,6 +55,7 @@ struct CalendarView: View {
       }
     }
     .navigationTitle("Migraines")
+    .toolbarTitleDisplayMode(.inlineLarge)
     .saveFailureAlert(isPresented: $saveFailed)
   }
 
