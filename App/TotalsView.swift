@@ -51,6 +51,8 @@ struct TotalsView: View {
       }
     }
     .navigationTitle("Stats")
+    .toolbarTitleDisplayMode(.inlineLarge)
+    .contentMargins(.top, 8, for: .scrollContent)
   }
 
   private func list(_ totals: Totals) -> some View {
