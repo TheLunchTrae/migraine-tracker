@@ -82,6 +82,22 @@ struct MainView: View {
       }
       try? await Task.sleep(for: .seconds(1))
     }
+    try? await Task.sleep(for: .seconds(1))
+    Self.savePicture()
+  }
+
+  private static func savePicture() {
+    guard
+      let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+        .flatMap(\.windows).first(where: \.isKeyWindow)
+    else { return }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1.5
+    let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+      window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+    }
+    try? picture.jpegData(compressionQuality: 0.75)?
+      .write(to: URL.documentsDirectory.appending(path: "picture.jpg"))
   }
 
   private static func visibleList(_ view: UIView) -> UIScrollView? {

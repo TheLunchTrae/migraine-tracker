@@ -28,14 +28,24 @@ while read -r kind id <&3; do
   xcrun simctl install "$id" "$app"
   for page in "-log" "-log -scrolled" "-log -back" "-stats" "-stats -scrolled" "-settings" "-chosen" "-pushed" "-stats -empty"; do
     for version in "-before" "-after"; do
-      case "$kind$version$page" in phone-after-log* | phone-after-stats* | phone-after-chosen | phone-after-pushed | duo-before-log | duo-after-log | duo-after-log\ -scrolled | duo-after-stats | duo-after-settings) ;; *) continue ;; esac
+      case "$kind$version$page" in phone-after-chosen | phone-after-pushed | phone-after-stats\ -empty | duo-before-log | duo-after-log | duo-after-log\ -scrolled | duo-after-stats | duo-after-settings) ;; *) continue ;; esac
       name="$kind$version$(tr -d ' ' <<<"$page")"
+      box="$(xcrun simctl get_app_container "$id" "$bundle" data)"
+      rm -f "$box/Documents/picture.jpg"
       xcrun simctl launch --terminate-running-process "$id" "$bundle" -probe $version $page >/dev/null
-      sleep 11
-      xcrun simctl io "$id" screenshot --type=png .build/probe/shot.png >/dev/null 2>&1
-      sips -Z 1434 -s format jpeg -s formatOptions 75 .build/probe/shot.png --out .build/probe/shot.jpg >/dev/null
-      echo "PROBE shot $name"
-      base64 -i .build/probe/shot.jpg | fold -w 4000 | awk -v n="$name" '{print "PICTURE " n " " NR " " $0}'
+      for wait in $(seq 1 60); do [ -s "$box/Documents/picture.jpg" ] && break; sleep 1; done
+      sleep 1
+      echo "PROBE shot $name after $wait"
+      base64 -i "$box/Documents/picture.jpg" | fold -w 4000 | awk -v n="$name" '{print "PICTURE " n " " NR " " $0}'
+      if [ "$kind" = phone ]; then
+        rm -f .build/probe/shot.jpg
+        xcrun simctl io "$id" screenshot --type=jpeg .build/probe/shot.jpg 2>&1 | tail -2
+        sips -Z 1434 .build/probe/shot.jpg >/dev/null
+        base64 -i .build/probe/shot.jpg | fold -w 4000 | awk -v n="$name-screen" '{print "PICTURE " n " " NR " " $0}'
+      elif [ "$name" = duo-after-log ]; then
+        xcrun simctl io "$id" enumerate 2>&1 | head -60
+        xcrun simctl io "$id" screenshot --type=jpeg .build/probe/duo.jpg 2>&1 | tail -5
+      fi
     done
   done
 done 3<.build/phones
